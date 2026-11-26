@@ -1970,6 +1970,7 @@
                                     </ItemsControl>
                                     <TextBlock x:Name="TbNoMods" Text="No hay mods externos instalados. Añade archivos .kuid a la carpeta Mods." Foreground="#64748B" FontSize="11" Margin="0,6,0,14"/>
                                     <StackPanel Orientation="Horizontal">
+                                        <Button Content="🛍  Abrir tienda" Style="{StaticResource OutlineBtn}" Margin="0,0,10,0" Click="BtnOpenStore_Click"/>
                                         <Button Content="Abrir carpeta Mods" Style="{StaticResource OutlineBtn}" Margin="0,0,10,0" Click="BtnOpenModsFolder_Click"/>
                                         <Button Content="Recargar lista" Style="{StaticResource OutlineBtn}" Click="BtnRefreshMods_Click"/>
                                     </StackPanel>

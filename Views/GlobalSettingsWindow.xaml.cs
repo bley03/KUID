@@ -316,6 +316,17 @@ namespace KUID.Views
 
         private void BtnReloadMods_Click(object sender, RoutedEventArgs e) => RefreshModsList();
 
+        private void BtnOpenStore_Click(object sender, RoutedEventArgs e)
+        {
+            var store = new StoreWindow { Owner = this };
+            store.ModsChanged += () =>
+            {
+                RefreshModsList();
+                RefreshModThemeItems();
+            };
+            store.ShowDialog();
+        }
+
         private void BtnCreateSampleMod_Click(object sender, RoutedEventArgs e)
         {
             System.IO.Directory.CreateDirectory(ModsFolder);

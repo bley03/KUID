@@ -19,17 +19,7 @@ namespace KUID.Views
         private void LoadAnimationSettings()
         {
             // Mods del usuario (carpeta Mods): cada .kuid aparece como un tema más.
-            try
-            {
-                string modsDir = FencePanel.ModsFolderPath;
-                if (System.IO.Directory.Exists(modsDir))
-                    foreach (string file in System.IO.Directory.GetFiles(modsDir, "*.kuid"))
-                    {
-                        string modName = System.IO.Path.GetFileNameWithoutExtension(file);
-                        CbAnimTheme.Items.Add(new System.Windows.Controls.ComboBoxItem { Tag = modName, Content = "📦  " + modName });
-                    }
-            }
-            catch (Exception ex) { Logger.Warn("No se pudo listar los mods de animación.", ex); }
+            AddModThemeItems();
 
             // Valores actuales: los del primer panel (normalmente todos comparten animación).
             FencePanel? first = FenceManager.Instance.Fences.FirstOrDefault();
@@ -47,6 +37,41 @@ namespace KUID.Views
             TbAnimSize.Text         = $"{SliderAnimSize.Value:0.0}×";
             TbAnimWind.Text         = $"{(int)Math.Round(SliderAnimWind.Value * 100):+0;-0;0}%";
             UpdateAnimPauseNote();
+        }
+
+        /// <summary>Añade a la lista de temas un «📦 nombre» por cada .kuid de la carpeta Mods.</summary>
+        private void AddModThemeItems()
+        {
+            try
+            {
+                string modsDir = FencePanel.ModsFolderPath;
+                if (System.IO.Directory.Exists(modsDir))
+                    foreach (string file in System.IO.Directory.GetFiles(modsDir, "*.kuid"))
+                    {
+                        string modName = System.IO.Path.GetFileNameWithoutExtension(file);
+                        CbAnimTheme.Items.Add(new System.Windows.Controls.ComboBoxItem { Tag = modName, Content = "📦  " + modName });
+                    }
+            }
+            catch (Exception ex) { Logger.Warn("No se pudo listar los mods de animación.", ex); }
+        }
+
+        /// <summary>Vuelve a leer la carpeta Mods sin cambiar el tema elegido ni reiniciar animaciones (lo usa la tienda).</summary>
+        private void RefreshModThemeItems()
+        {
+            bool was = _loading;
+            _loading = true;   // reconstruir la lista no debe disparar «aplicar a todos»
+            try
+            {
+                string current = (CbAnimTheme.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString() ?? "none";
+                for (int i = CbAnimTheme.Items.Count - 1; i >= 0; i--)
+                    if (CbAnimTheme.Items[i] is System.Windows.Controls.ComboBoxItem ci &&
+                        ci.Content is string label && label.StartsWith("📦", StringComparison.Ordinal))
+                        CbAnimTheme.Items.RemoveAt(i);
+                AddModThemeItems();
+                SelectAnimTheme(current);
+            }
+            catch (Exception ex) { Logger.Warn("No se pudo refrescar la lista de temas.", ex); }
+            finally { _loading = was; }
         }
 
         private void SelectAnimTheme(string theme)
