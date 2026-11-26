@@ -1,0 +1,30 @@
+# Compilación
+bin/
+obj/
+[Bb]uild/
+publish/
+
+# Visual Studio / editores
+.vs/
+*.user
+*.suo
+*.userosscache
+*.DotSettings.user
+.idea/
+.vscode/
+
+# Resultados de pruebas y análisis
+TestResults/
+*.trx
+*.coverage
+
+# Paquetes y temporales
+*.nupkg
+packages/
+*.log
+*.tmp
+~$*
+
+# Copias de seguridad manuales (con Git ya no hacen falta)
+respaldos/
+*.bak

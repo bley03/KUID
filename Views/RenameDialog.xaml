@@ -1,0 +1,120 @@
+<Window x:Class="KUID.Views.RenameDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="AppFence — Renombrar"
+        Width="320" Height="140"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        FontFamily="Segoe UI"
+        Loaded="Window_Loaded">
+
+    <Border Background="#0C0C18" CornerRadius="0"
+            BorderBrush="#205B9CF6" BorderThickness="1">
+        <Border.Effect>
+            <DropShadowEffect Color="Black" BlurRadius="30" ShadowDepth="4" Opacity="0.7"/>
+        </Border.Effect>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="38"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Title bar -->
+            <Border Grid.Row="0" Background="#06060F"
+                    BorderBrush="#10FFFFFF" BorderThickness="0,0,0,1"
+                    MouseLeftButtonDown="TitleBar_MouseDown">
+                <TextBlock Text="Renombrar fence" Foreground="White"
+                           FontSize="11.5" FontWeight="SemiBold"
+                           VerticalAlignment="Center" Margin="14,0"/>
+            </Border>
+
+            <!-- Content -->
+            <StackPanel Grid.Row="1" Margin="16,12,16,14">
+                <TextBlock Text="Nuevo nombre:" Foreground="#7788AA"
+                           FontSize="10.5" Margin="0,0,0,6"/>
+                <TextBox x:Name="TbName"
+                         Background="#10FFFFFF" Foreground="#DDEEFF"
+                         BorderBrush="#20FFFFFF" BorderThickness="1"
+                         CaretBrush="#5B9CF6" Padding="8,6"
+                         FontSize="12"
+                         KeyDown="TbName_KeyDown">
+                    <TextBox.Style>
+                        <Style TargetType="TextBox">
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="TextBox">
+                                        <Border x:Name="bd"
+                                                Background="{TemplateBinding Background}"
+                                                BorderBrush="{TemplateBinding BorderBrush}"
+                                                BorderThickness="{TemplateBinding BorderThickness}"
+                                                CornerRadius="3"
+                                                Padding="{TemplateBinding Padding}">
+                                            <ScrollViewer x:Name="PART_ContentHost"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsFocused" Value="True">
+                                                <Setter TargetName="bd" Property="BorderBrush" Value="#5B9CF6"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </TextBox.Style>
+                </TextBox>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                    <Button Content="Aceptar" Width="82" IsDefault="True"
+                            Click="BtnOk_Click" Margin="0,0,6,0"
+                            Cursor="Hand"
+                            Background="#1A5B9CF6" Foreground="#C8DEFF"
+                            BorderBrush="#3A5B9CF6" BorderThickness="1"
+                            Padding="0,6" FontSize="11">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="bd"
+                                        Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                        CornerRadius="3" Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="bd" Property="Background" Value="#285B9CF6"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                    <Button Content="Cancelar" Width="82" IsCancel="True"
+                            Click="BtnCancel_Click"
+                            Cursor="Hand"
+                            Background="#10FFFFFF" Foreground="#667788"
+                            BorderBrush="#18FFFFFF" BorderThickness="1"
+                            Padding="0,6" FontSize="11">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="bd"
+                                        Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                        CornerRadius="3" Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="bd" Property="Background" Value="#1AFFFFFF"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

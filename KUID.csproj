@@ -1,0 +1,63 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>KUID</AssemblyName>
+    <RootNamespace>KUID</RootNamespace>
+    <Platforms>x64</Platforms>
+    <ApplicationIcon>KUID.ico</ApplicationIcon>
+
+    <!-- Metadatos de producto / versión (usados por el comprobador de actualizaciones) -->
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Product>KUID</Product>
+    <Company>KUID</Company>
+    <Copyright>© KUID</Copyright>
+    <Description>Organizador de escritorio para Windows</Description>
+
+    <!-- Windows 11: usa el manifiesto de la app para DPI y comportamiento moderno -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+
+    <!-- Consumo: sin hilos de GC en segundo plano, sin instrumentación PGO y recolección que prefiere devolver memoria. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+    <ServerGarbageCollector>false</ServerGarbageCollector>
+    <SatelliteResourceLanguages>en;es</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- NLS en vez de ICU en Windows: arranca antes y ahorra memoria; el comportamiento de cultura es el mismo. -->
+    <RuntimeHostConfigurationOption Include="System.Globalization.UseNls" Value="true" />
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="KUID.ico"/>
+  </ItemGroup>
+
+  <!-- El proyecto de pruebas vive dentro de esta carpeta: sin esto el globbing del SDK
+       compilaría sus archivos dentro de la aplicación. -->
+  <ItemGroup>
+    <Compile Remove="KUID.Tests\**" />
+    <EmbeddedResource Remove="KUID.Tests\**" />
+    <None Remove="KUID.Tests\**" />
+    <Page Remove="KUID.Tests\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="KUID.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FontAwesome.Sharp" Version="6.6.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,273 @@
+<Application x:Class="KUID.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ShutdownMode="OnExplicitShutdown"
+             Startup="Application_Startup"
+             Exit="Application_Exit">
+    <Application.Resources>
+
+        <!-- KUID — Tema global (Fluent 2 / Windows 11). El acento se recalcula
+             en tiempo de ejecución (Services/AccentColorService.cs). -->
+
+        <SolidColorBrush x:Key="AppAccent"               Color="#5B9CF6"/>
+        <SolidColorBrush x:Key="AppAccentSubtleBrush"    Color="#1A5B9CF6"/>
+        <SolidColorBrush x:Key="AppAccentHoverBrush"     Color="#285B9CF6"/>
+        <SolidColorBrush x:Key="AppAccentPressedBrush"   Color="#3A5B9CF6"/>
+        <SolidColorBrush x:Key="AppAccentBorderBrush"    Color="#3A5B9CF6"/>
+        <SolidColorBrush x:Key="AppAccentSelectionBrush" Color="#405B9CF6"/>
+
+        <SolidColorBrush x:Key="AppBg"       Color="#0A0A18"/>
+        <SolidColorBrush x:Key="AppSurface"  Color="#141428"/>
+        <SolidColorBrush x:Key="AppBorder"   Color="#1AFFFFFF"/>
+        <SolidColorBrush x:Key="AppText"     Color="#E8FFFFFF"/>
+        <SolidColorBrush x:Key="AppSubText"  Color="#7788AA"/>
+
+        <Style TargetType="Slider">
+            <Setter Property="Foreground" Value="{DynamicResource AppAccent}"/>
+        </Style>
+
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#CCDDEE"/>
+        </Style>
+
+        <Style TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#CCDDEE"/>
+        </Style>
+
+        <Style TargetType="Button">
+            <Setter Property="Background"          Value="{DynamicResource AppAccentSubtleBrush}"/>
+            <Setter Property="Foreground"          Value="#C8DEFF"/>
+            <Setter Property="BorderBrush"         Value="{DynamicResource AppAccentBorderBrush}"/>
+            <Setter Property="BorderThickness"     Value="1"/>
+            <Setter Property="Padding"             Value="10,5"/>
+            <Setter Property="Cursor"              Value="Hand"/>
+            <Setter Property="FontFamily"          Value="Segoe UI"/>
+            <Setter Property="FontSize"            Value="11.5"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource AppAccentHoverBrush}"/>
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AppAccentPressedBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource AppAccentPressedBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="TextBox">
+            <Setter Property="Background"      Value="#10FFFFFF"/>
+            <Setter Property="Foreground"      Value="#DDEEFF"/>
+            <Setter Property="BorderBrush"     Value="#20FFFFFF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CaretBrush"      Value="{DynamicResource AppAccent}"/>
+            <Setter Property="SelectionBrush"  Value="{DynamicResource AppAccentSelectionBrush}"/>
+            <Setter Property="FontFamily"      Value="Segoe UI"/>
+            <Setter Property="Padding"         Value="6,4"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsFocused" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AppAccent}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ComboBox">
+            <Setter Property="Background"  Value="#10FFFFFF"/>
+            <Setter Property="Foreground"  Value="#DDEEFF"/>
+            <Setter Property="BorderBrush" Value="#20FFFFFF"/>
+            <Setter Property="FontFamily"  Value="Segoe UI"/>
+        </Style>
+
+        <Style TargetType="ProgressBar">
+            <Setter Property="Background"      Value="#14FFFFFF"/>
+            <Setter Property="Foreground"      Value="{DynamicResource AppAccent}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid>
+                            <Border Background="{TemplateBinding Background}" CornerRadius="4"/>
+                            <Border x:Name="PART_Track" CornerRadius="4" ClipToBounds="True">
+                                <Border x:Name="PART_Indicator"
+                                        Background="{TemplateBinding Foreground}"
+                                        CornerRadius="4"
+                                        HorizontalAlignment="Left"/>
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ToolTip">
+            <Setter Property="Background" Value="#1C1C30"/>
+            <Setter Property="Foreground" Value="#DDEEFF"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize"   Value="10.5"/>
+            <Setter Property="Padding"    Value="8,4"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToolTip">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{DynamicResource AppAccentBorderBrush}"
+                                BorderThickness="1" CornerRadius="4"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+
+        <!-- ══ Menús contextuales Fluent (esquinas redondeadas, resalte con el acento de Windows, submenús) ══ -->
+        <Style x:Key="FluentContextMenu" TargetType="ContextMenu">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="SnapsToDevicePixels"   Value="True"/>
+            <Setter Property="Background"            Value="#F0101020"/>
+            <Setter Property="BorderBrush"           Value="#25FFFFFF"/>
+            <Setter Property="BorderThickness"       Value="1"/>
+            <Setter Property="Padding"               Value="4"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContextMenu">
+                        <Border Margin="10"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8"
+                                Padding="{TemplateBinding Padding}">
+                            <Border.Effect>
+                                <DropShadowEffect Color="Black" BlurRadius="14" ShadowDepth="2" Opacity="0.45"/>
+                            </Border.Effect>
+                            <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"
+                                            KeyboardNavigation.TabNavigation="Cycle"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ContextMenu" BasedOn="{StaticResource FluentContextMenu}"/>
+
+        <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Separator">
+                        <Border Height="1" Margin="8,4" Background="#1AFFFFFF"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FluentMenuItem" TargetType="MenuItem">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="SnapsToDevicePixels"   Value="True"/>
+            <Setter Property="Foreground"            Value="#E8FFFFFF"/>
+            <Setter Property="FontFamily"            Value="Segoe UI"/>
+            <Setter Property="FontSize"              Value="12"/>
+            <Setter Property="Padding"               Value="8,6,12,6"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Border x:Name="bd"
+                                Background="Transparent"
+                                CornerRadius="5"
+                                Margin="2,1"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition x:Name="checkCol" Width="0"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Path x:Name="check" Visibility="Collapsed"
+                                      Data="M0,4 L3.5,7.5 L9,0.5"
+                                      Stroke="{TemplateBinding Foreground}" StrokeThickness="1.6"
+                                      HorizontalAlignment="Left" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                                <ContentPresenter Grid.Column="1" ContentSource="Header"
+                                                  RecognizesAccessKey="True" VerticalAlignment="Center"/>
+                                <Path x:Name="arrow" Grid.Column="2" Visibility="Collapsed"
+                                      Data="M0,0 L4,4 L0,8"
+                                      Stroke="#99FFFFFF" StrokeThickness="1.3"
+                                      VerticalAlignment="Center" Margin="16,0,0,0"/>
+                                <Popup x:Name="PART_Popup"
+                                       Placement="Right"
+                                       HorizontalOffset="-6" VerticalOffset="-12"
+                                       IsOpen="{TemplateBinding IsSubmenuOpen}"
+                                       AllowsTransparency="True"
+                                       Focusable="False"
+                                       PopupAnimation="Fade">
+                                    <Border Margin="10"
+                                            Background="#F0101020"
+                                            BorderBrush="#25FFFFFF" BorderThickness="1"
+                                            CornerRadius="8" Padding="4">
+                                        <Border.Effect>
+                                            <DropShadowEffect Color="Black" BlurRadius="14" ShadowDepth="2" Opacity="0.45"/>
+                                        </Border.Effect>
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"
+                                                        KeyboardNavigation.TabNavigation="Cycle"/>
+                                    </Border>
+                                </Popup>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Role" Value="SubmenuHeader">
+                                <Setter TargetName="arrow" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsCheckable" Value="True">
+                                <Setter TargetName="checkCol" Property="Width" Value="18"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="check" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource AppAccentHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="MenuItem" BasedOn="{StaticResource FluentMenuItem}"/>
+
+    </Application.Resources>
+</Application>

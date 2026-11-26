@@ -1,0 +1,649 @@
+--- a/README.md
++++ b/README.md
+@@ -421,3 +421,49 @@
+ 4. Suelta ~50 archivos de golpe en un panel: la interfaz debe seguir respondiendo.
+ 5. Abre «Buscar actualizaciones», inicia la descarga y cierra la ventana: KUID no debe cerrarse ni lanzar el instalador.
+ 6. Redimensiona un panel AutoRoll sacando el puntero fuera: al soltar debe volver a colapsar.
++
++---
++
++## Gaming Mode y perfiles de rendimiento (Evolución — Fase 5A: núcleo)
++
++**Perfiles** (`Models/PerformanceProfile.cs`, ajuste `PerformanceProfile`; los datos antiguos arrancan en *Balanced*):
++
++| Perfil | Animaciones / efectos | Vigilancia en segundo plano | Avisos de bandeja | Actualizaciones |
++|---|---|---|---|---|
++| **Balanced** | sí | sí | sí | sí |
++| **Gaming** | no | no (escritorio y portales en pausa) | no | no |
++| **PowerSaver** | no | sí | sí | no |
++
++El autoguardado y el vigilante del entorno (reinicio de Explorer, cambios de pantalla, suspensión) **no** se apagan en ningún perfil.
++
++**Gaming automático** (`AutoGamingMode`, activo por defecto): en *Balanced*, KUID pasa solo a Gaming mientras hay un juego delante y vuelve al salir.
++Detección (`Services/GameDetection.cs`): ventana a pantalla completa **sin barra de título** (borderless/exclusivo) + lista propia
++de juegos (`GamingProcesses`) + lista de ignorados (`GamingIgnoredProcesses`, p. ej. un reproductor). Una ventana maximizada normal no cuenta.
++Con histéresis (entra tras 2 muestras seguidas, sale tras 3) para que un Alt+Tab breve no lo haga parpadear.
++
++**Coste real:** el sondeo (`Services/GamingModeService.cs`, una lectura ligera de la ventana en primer plano cada 2 s) solo existe en
++*Balanced + automático*. En cualquier otro caso no hay temporizador. `SampleCount` permite medirlo. El sensor (`ForegroundProbe.cs`) solo
++consulta user32 (sin hooks ni inyección), así que es seguro con juegos con anti-trampas.
++
++## Gaming Mode — Fase 5B/5C: integración completa
++
++`PerformanceCoordinator` (`Services/PerformanceCoordinator.cs`) arranca en `FenceManager.Initialize` **antes de cargar los paneles**, guarda el
++plan vigente en `PerformanceState.Current` y lo aplica en el hilo de interfaz. Qué hace cada perfil en la práctica:
++
++| Plan | Dónde se aplica |
++|---|---|
++| Animaciones | `FencePanel.ApplyAnimation` no arranca la animación temática (ni sus temporizadores de 50–80 ms) y la pausada se recuerda y se reanuda al salir; `FenceTabGroup` cambia de pestaña y aparece sin fundidos |
++| Efectos | se quita el brillo exterior (`PanelGlow`) de los paneles y el de los grupos de pestañas |
++| Vigilancia de escritorio | `DesktopWatcherService.Stop()/Start()` |
++| Portales | cada portal suelta su `FileSystemWatcher`; al salir recarga el contenido y vuelve a vigilar |
++| Actualizaciones / avisos | no se comprueban en segundo plano; el globo de «nueva versión» no se muestra (los avisos que provoca el usuario o de error de guardado **siguen**) |
++
++**Interfaz:** nueva página **Rendimiento** en la configuración (perfil, Gaming automático, pantalla completa, listas de juegos/ignorados) y submenú
++**🎮 Rendimiento** en la bandeja con el estado actual y cambio rápido de perfil. El icono de la bandeja indica «KUID — Gaming / Ahorro» cuando no es Balanced.
++
++**Limitaciones conocidas (a propósito, para no arriesgar estabilidad):**
++- La sombra individual de cada icono (en la plantilla de `FencePanel.xaml`) no se desactiva: es estática y no cuesta nada mientras nada cambia.
++- Lo que cambie en el escritorio mientras el vigilante está en pausa (renombrar/borrar accesos) no se refleja hasta que lo vuelvas a tocar; no se «repara» solo
++  porque marcar como perdidos los accesos a unidades desconectadas dañaría datos.
++
++**Verificación:** la lógica pura (36 casos) compila y pasa fuera de Windows. La parte WPF (paneles, bandeja, ventana de configuración) **requiere probarse en Windows**.
+--- a/Models/FenceModels.cs
++++ b/Models/FenceModels.cs
+@@ -131,6 +131,22 @@
+         public string   UpdateChannel      { get; set; } = "stable";
+         public DateTime LastUpdateCheckUtc { get; set; } = DateTime.MinValue;
+ 
++        // ── Rendimiento y Gaming (Fase 5) ─────────────────────────────────────
++        /// <summary>Perfil elegido. Los datos antiguos no lo traen: arrancan en Balanced (comportamiento de siempre).</summary>
++        public PerformanceProfile PerformanceProfile { get; set; } = PerformanceProfile.Balanced;
++
++        /// <summary>En Balanced, pasar solo a Gaming mientras haya un juego o app a pantalla completa delante.</summary>
++        public bool AutoGamingMode { get; set; } = true;
++
++        /// <summary>Detectar apps a pantalla completa sin barra de título (no depende de una lista de .exe).</summary>
++        public bool GamingDetectFullscreen { get; set; } = true;
++
++        /// <summary>Procesos que el usuario marca como juego (nombre sin «.exe»). Vacía por defecto.</summary>
++        public List<string> GamingProcesses { get; set; } = new();
++
++        /// <summary>Procesos que nunca cuentan como juego aunque estén a pantalla completa (p. ej. un reproductor de vídeo).</summary>
++        public List<string> GamingIgnoredProcesses { get; set; } = new();
++
+         // ── Organización automática del escritorio (Fences 6 Rules Engine) ───
+         public bool EnableAutoOrganize { get; set; } = false;
+         public List<OrganizingRule> OrganizingRules { get; set; } = new()
+--- a/Services/LayoutValidator.cs
++++ b/Services/LayoutValidator.cs
+@@ -213,6 +213,26 @@
+             return repairs;
+         }
+ 
++        /// <summary>Normaliza una lista de nombres de proceso: sin nulos, sin «.exe», sin repetidos. Devuelve cuántos cambios hizo.</summary>
++        private static int CleanProcessList(Func<List<string>?> get, Action<List<string>> set, List<string>? notes)
++        {
++            List<string>? current = get();
++            if (current == null) { set(new List<string>()); return 1; }
++
++            var cleaned = new List<string>();
++            var seen = new HashSet<string>(StringComparer.Ordinal);
++            foreach (string? raw in current)
++            {
++                string name = ProcessNames.Normalize(raw);
++                if (name.Length > 0 && seen.Add(name)) cleaned.Add(name);
++            }
++
++            int changes = current.Count - cleaned.Count;
++            if (changes > 0) Note(notes, $"{changes} entrada(s) vacías o repetidas eliminadas de una lista de procesos.");
++            if (changes > 0 || !current.SequenceEqual(cleaned)) set(cleaned);
++            return changes > 0 ? changes : 0;
++        }
++
+         // ── Ajustes globales ──────────────────────────────────────────────────
+         public static int SanitizeSettings(AppSettings s, List<string>? notes = null)
+         {
+@@ -244,6 +264,11 @@
+ 
+             if (string.IsNullOrWhiteSpace(s.UpdateChannel)) { s.UpdateChannel = d.UpdateChannel; n++; }
+ 
++            // Rendimiento / Gaming (Fase 5): perfil ilegible → Balanced; listas nulas → vacías; sin nulos ni repetidos.
++            if (!Enum.IsDefined(typeof(PerformanceProfile), s.PerformanceProfile)) { s.PerformanceProfile = d.PerformanceProfile; n++; Note(notes, "Perfil de rendimiento inválido."); }
++            n += CleanProcessList(() => s.GamingProcesses, v => s.GamingProcesses = v, notes);
++            n += CleanProcessList(() => s.GamingIgnoredProcesses, v => s.GamingIgnoredProcesses = v, notes);
++
+             // Una fecha de comprobación en el futuro (reloj mal configurado) bloquearía las
+             // actualizaciones indefinidamente.
+             if (s.LastUpdateCheckUtc > DateTime.UtcNow.AddDays(1))
+--- a/Services/FenceManager.cs
++++ b/Services/FenceManager.cs
+@@ -72,12 +72,18 @@
+         {
+             _settings = StorageService.LoadSettings();
+             CreateTrayIcon();
++
++            // Perfil de rendimiento (Fase 5): debe fijarse ANTES de cargar paneles para que nazcan con el plan correcto.
++            PerformanceState.Changed += OnPerformanceChanged;
++            PerformanceCoordinator.Instance.Start(() => _settings);
++
+             LoadLayout();
+             StartAutoSave();
+             PeekService.Instance.Start();
+             WindowsIntegrationService.Instance.Start();
+             WindowsIntegrationService.Instance.ThemeChanged += OnSystemThemeChanged;
+-            DesktopWatcherService.Instance.Start();
++            if (PerformanceState.Current.LiveDesktopWatching)
++                DesktopWatcherService.Instance.Start();
+ 
+             // Reinicio de Explorer, cambios de pantalla/resolución, suspensión, bloqueo de sesión…
+             DesktopEnvironmentWatcher.Instance.EnvironmentChanged += OnDesktopEnvironmentChanged;
+@@ -93,12 +99,14 @@
+             try
+             {
+                 if (!_settings.AutoCheckUpdates) return;
++                if (!PerformanceState.Current.UpdateChecks) return;   // Gaming / Ahorro: sin red en segundo plano
+ 
+                 bool dueForCheck = (DateTime.UtcNow - _settings.LastUpdateCheckUtc) > TimeSpan.FromHours(24);
+                 if (!dueForCheck) return;
+ 
+                 // Da tiempo a que la app termine de cargar antes de tocar la red.
+                 await Task.Delay(TimeSpan.FromSeconds(5));
++                if (!PerformanceState.Current.UpdateChecks) return;   // el perfil pudo cambiar durante la espera
+ 
+                 UpdateManifest? manifest = await UpdateService.CheckAsync();
+ 
+@@ -109,7 +117,8 @@
+ 
+                 Application.Current?.Dispatcher.Invoke(() =>
+                 {
+-                    _trayIcon?.ShowBalloonTip(
++                    if (PerformanceState.Current.TrayNotifications)
++                        _trayIcon?.ShowBalloonTip(
+                         8000, "KUID",
+                         $"Hay una nueva versión disponible: {manifest.Version}. Haz clic aquí para actualizar.",
+                         ToolTipIcon.Info);
+@@ -212,6 +221,29 @@
+             updateItem.Click += (_, _) =>
+                 System.Windows.Application.Current.Dispatcher.Invoke(() => OpenUpdateWindow());
+ 
++            // ── Rendimiento (Fase 5): estado y cambio rápido de perfil ──
++            var perfItem     = new ToolStripMenuItem("🎮  Rendimiento");
++            var perfStatus   = new ToolStripMenuItem("") { Enabled = false };
++            var perfBalanced = new ToolStripMenuItem("Equilibrado (Gaming automático)");
++            var perfGaming   = new ToolStripMenuItem("Gaming (siempre)");
++            var perfSaver    = new ToolStripMenuItem("Ahorro de recursos");
++            perfBalanced.Click += (_, _) => System.Windows.Application.Current.Dispatcher.Invoke(
++                new Action(() => SetPerformanceProfile(PerformanceProfile.Balanced)));
++            perfGaming.Click += (_, _) => System.Windows.Application.Current.Dispatcher.Invoke(
++                new Action(() => SetPerformanceProfile(PerformanceProfile.Gaming)));
++            perfSaver.Click += (_, _) => System.Windows.Application.Current.Dispatcher.Invoke(
++                new Action(() => SetPerformanceProfile(PerformanceProfile.PowerSaver)));
++            perfItem.DropDownItems.AddRange(new ToolStripItem[]
++                { perfStatus, new ToolStripSeparator(), perfBalanced, perfGaming, perfSaver });
++            menu.Opening += (_, _) =>
++            {
++                var selected = PerformancePolicy.Sanitize(_settings.PerformanceProfile);
++                perfBalanced.Checked = selected == PerformanceProfile.Balanced;
++                perfGaming.Checked   = selected == PerformanceProfile.Gaming;
++                perfSaver.Checked    = selected == PerformanceProfile.PowerSaver;
++                perfStatus.Text      = PerformanceCoordinator.Instance.DescribeStatus(_settings);
++            };
++
+             var exitItem = new ToolStripMenuItem("🚪  Salir");
+             exitItem.Click += (_, _) => ExitApplication();
+ 
+@@ -223,6 +255,7 @@
+             menu.Items.Add(saveItem);
+             menu.Items.Add(peekItem);
+             menu.Items.Add(searchItem);
++            menu.Items.Add(perfItem);
+             menu.Items.Add(new ToolStripSeparator());
+             menu.Items.Add(settingsItem);
+             menu.Items.Add(exportItem);
+@@ -237,6 +270,27 @@
+                 System.Windows.Application.Current.Dispatcher.Invoke(OpenGlobalSettings);
+         }
+ 
++        // ── Rendimiento (Fase 5) ───────────────────────────────────────────────
++        /// <summary>Cambia el perfil elegido, lo guarda y lo aplica al instante.</summary>
++        public void SetPerformanceProfile(PerformanceProfile profile)
++        {
++            _settings.PerformanceProfile = profile;
++            SaveSettings();
++            PerformanceCoordinator.Instance.Refresh();
++        }
++
++        /// <summary>El plan vigente cambió: el icono de la bandeja lo indica.</summary>
++        private void OnPerformanceChanged(PerformancePlan plan)
++        {
++            if (_trayIcon == null) return;
++            _trayIcon.Text = plan.Profile switch
++            {
++                PerformanceProfile.Gaming     => "KUID — Gaming",
++                PerformanceProfile.PowerSaver => "KUID — Ahorro",
++                _                             => "KUID"
++            };
++        }
++
+         // ── Folder Portals & Desktop Organization (Fences 6) ──────────────────
+         public FencePanel? CreateFolderPortal(string? initialPath = null)
+         {
+@@ -1188,6 +1242,8 @@
+         {
+             _autoSaveTimer?.Dispose();
+             _saveDebounceTimer?.Dispose();
++            PerformanceCoordinator.Instance.Stop();
++            PerformanceState.Changed -= OnPerformanceChanged;
+             PeekService.Instance.Stop();
+             DesktopWatcherService.Instance.Stop();
+             WindowsIntegrationService.Instance.Stop();
+--- a/Views/FencePanel.xaml.cs
++++ b/Views/FencePanel.xaml.cs
+@@ -215,6 +215,46 @@
+             BtnDeletePanel.Visibility = v.Delete   ? Visibility.Visible : Visibility.Collapsed;
+         }
+ 
++        // ── Rendimiento (Fase 5) ───────────────────────────────────────────────
++        private bool _animPausedByPlan;     // hay una animación elegida que está en pausa por el perfil
++        private bool _portalPausedByPlan;   // el portal no está vigilando carpeta por el perfil
++
++        /// <summary>
++        /// Aplica el plan de rendimiento a este panel: efecto de brillo, animación temática y vigilancia del portal.
++        /// Idempotente. Nunca lanza: un fallo aquí no debe afectar a las funciones del panel.
++        /// </summary>
++        public void ApplyPerformancePlan(PerformancePlan plan)
++        {
++            try
++            {
++                // Brillo exterior del panel (DropShadowEffect sobre el Grid raíz).
++                if (MainBorder.Parent is UIElement glowHost)
++                    glowHost.Effect = plan.VisualEffects ? PanelGlow : null;
++
++                // Animación temática: se detiene al entrar en Gaming/Ahorro y se reanuda al salir.
++                if (!plan.Animations)
++                {
++                    if (AnimationTheme != "none" && !_animPausedByPlan)
++                    {
++                        StopAnimation();
++                        BeginAnimation(OpacityProperty, null);   // la animación «pulse» anima la opacidad de la ventana
++                        _animPausedByPlan = true;
++                    }
++                }
++                else if (_animPausedByPlan)
++                {
++                    _animPausedByPlan = false;
++                    ApplyAnimation(AnimationTheme);
++                }
++
++                SetLivePortalRefresh(plan.LivePortalRefresh);
++            }
++            catch (Exception ex)
++            {
++                Logger.Warn("No se pudo aplicar el perfil de rendimiento a un panel.", ex);
++            }
++        }
++
+         // ── Animation Engine ───────────────────────────────────────────────────
+         private System.Windows.Threading.DispatcherTimer? _animTimer;
+         private System.Windows.Controls.Canvas? _animCanvas;
+@@ -226,6 +266,14 @@
+ 
+             if (AnimationTheme == "none") return;
+ 
++            // Modo Gaming / Ahorro: la animación elegida se recuerda pero no se arranca (ni sus temporizadores).
++            if (!PerformanceState.Current.Animations)
++            {
++                _animPausedByPlan = true;
++                return;
++            }
++            _animPausedByPlan = false;
++
+             // Try to load from Mods folder first
+             string modsDir = System.IO.Path.Combine(
+                 System.IO.Path.GetDirectoryName(
+@@ -584,6 +632,7 @@
+             ApplyAccentColor(_accentColor);
+             ApplyShowTitle();
+             ApplyAnimation(AnimationTheme);
++            ApplyPerformancePlan(PerformanceState.Current);
+         }
+ 
+         /// <summary>Apply accent color to the accent bar, glow and border.</summary>
+@@ -832,6 +881,19 @@
+             StopFolderPortalWatcher();
+             LoadFolderPortalContents();
+ 
++            if (PerformanceState.Current.LivePortalRefresh)
++            {
++                _portalPausedByPlan = false;
++                StartFolderPortalWatcher(path);
++            }
++            else
++            {
++                _portalPausedByPlan = true;   // en modo Gaming no se vigila; al salir se recarga y se vuelve a vigilar
++            }
++        }
++
++        private void StartFolderPortalWatcher(string path)
++        {
+             try
+             {
+                 _portalWatcher = new System.IO.FileSystemWatcher(path)
+@@ -850,6 +912,29 @@
+             }
+         }
+ 
++        /// <summary>Pausa (live=false) o reanuda (live=true) la vigilancia en vivo de la carpeta del portal.</summary>
++        private void SetLivePortalRefresh(bool live)
++        {
++            if (!IsFolderPortal || string.IsNullOrWhiteSpace(FolderPortalPath)) return;
++
++            if (!live)
++            {
++                if (_portalWatcher != null)
++                {
++                    StopFolderPortalWatcher();
++                    _portalPausedByPlan = true;
++                }
++                return;
++            }
++
++            if (!_portalPausedByPlan) return;
++            _portalPausedByPlan = false;
++            if (!System.IO.Directory.Exists(FolderPortalPath)) return;
++
++            LoadFolderPortalContents();                 // lo que cambió mientras estaba en pausa
++            StartFolderPortalWatcher(FolderPortalPath);
++        }
++
+         public void StopFolderPortalWatcher()
+         {
+             if (_portalWatcher != null)
+--- a/Views/FenceTabGroup.cs
++++ b/Views/FenceTabGroup.cs
+@@ -30,6 +30,7 @@
+         private StackPanel _tabBar       = new();
+         private Grid       _contentArea  = new();
+         private Border     _mainBorder   = new();
++        private DropShadowEffect? _glowEffect;   // brillo exterior; se quita en Gaming/Ahorro
+         private TextBlock  _titleText    = new();
+ 
+         // Arrastre de accesos (ver FencePanel: mismo protocolo y misma protección contra mover archivos reales)
+@@ -108,11 +109,12 @@
+                 BorderThickness = new Thickness(1),
+                 CornerRadius    = new CornerRadius(0),
+             };
+-            _mainBorder.Effect = new DropShadowEffect
++            _glowEffect = new DropShadowEffect
+             {
+                 Color = Color.FromRgb(0xA8, 0x55, 0xF7),
+                 BlurRadius = 40, ShadowDepth = 0, Opacity = 0.25
+             };
++            _mainBorder.Effect = PerformanceState.Current.VisualEffects ? _glowEffect : null;
+ 
+             var outerGrid = new Grid();
+ 
+@@ -745,11 +747,29 @@
+             _insertionLayer = null;   // la capa pertenece al contenido actual: se vuelve a pedir en el siguiente arrastre
+         }
+ 
++        /// <summary>Aplica el plan de rendimiento a este grupo (hoy: el brillo exterior). Nunca lanza.</summary>
++        public void ApplyPerformancePlan(PerformancePlan plan)
++        {
++            try { _mainBorder.Effect = plan.VisualEffects ? _glowEffect : null; }
++            catch (Exception ex) { Logger.Warn("No se pudo aplicar el perfil de rendimiento a un grupo de pestañas.", ex); }
++        }
++
+         // ── Tab switching (with fade animation) ───────────────────────────────
+         private void SwitchTab(int index)
+         {
+             if (index == _activeIndex || index < 0 || index >= _tabs.Count) return;
+ 
++            // Sin animaciones (Gaming/Ahorro): cambio directo, sin fundidos ni temporizadores.
++            if (!PerformanceState.Current.Animations)
++            {
++                _activeIndex = index;
++                GroupData.ActiveTabIndex = index;
++                RefreshContent();
++                _contentArea.Opacity = 1;
++                FenceManager.Instance.SaveLayout();
++                return;
++            }
++
+             // Fade out current
+             var fadeOut = new DoubleAnimation(1, 0,
+                 new Duration(TimeSpan.FromMilliseconds(80)));
+@@ -857,13 +877,20 @@
+             SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+ 
+-            // Entrance animation
+-            Opacity = 0;
+-            var fade = new DoubleAnimation(0, GroupData.Opacity,
+-                new Duration(TimeSpan.FromMilliseconds(350)))
+-            { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+-              BeginTime      = TimeSpan.FromMilliseconds(80) };
+-            BeginAnimation(OpacityProperty, fade);
++            // Entrance animation (en Gaming/Ahorro aparece directamente)
++            if (!PerformanceState.Current.Animations)
++            {
++                Opacity = GroupData.Opacity;
++            }
++            else
++            {
++                Opacity = 0;
++                var fade = new DoubleAnimation(0, GroupData.Opacity,
++                    new Duration(TimeSpan.FromMilliseconds(350)))
++                { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
++                  BeginTime      = TimeSpan.FromMilliseconds(80) };
++                BeginAnimation(OpacityProperty, fade);
++            }
+         }
+ 
+         private void OnClosed(object? sender, EventArgs e)
+--- a/Views/GlobalSettingsWindow.xaml
++++ b/Views/GlobalSettingsWindow.xaml
+@@ -491,6 +491,19 @@
+                         </StackPanel>
+                     </RadioButton>
+ 
++                    <RadioButton x:Name="NavPerformance"
++                                 GroupName="NavGroup"
++                                 Style="{StaticResource NavBtn}"
++                                 Checked="Nav_Checked">
++                        <StackPanel Orientation="Horizontal">
++                            <TextBlock Text="🎮" FontSize="13" Margin="0,0,10,0" VerticalAlignment="Center"/>
++                            <StackPanel>
++                                <TextBlock Text="Rendimiento" FontSize="11.5" FontWeight="Medium"/>
++                                <TextBlock Text="Gaming y recursos" FontSize="9.5" Foreground="#445566"/>
++                            </StackPanel>
++                        </StackPanel>
++                    </RadioButton>
++
+                     <RadioButton x:Name="NavStorage"
+                                  GroupName="NavGroup"
+                                  Style="{StaticResource NavBtn}"
+@@ -1011,6 +1024,81 @@
+                                 </StackPanel>
+                             </Border>
+                         </StackPanel>
++
++                        <!-- ════ PÁGINA: Rendimiento y Gaming ════ -->
++                        <StackPanel x:Name="PagePerformance" Visibility="Collapsed">
++                            <TextBlock Text="RENDIMIENTO Y GAMING" Style="{StaticResource SectionHeader}"/>
++
++                            <Border Background="#141428" CornerRadius="4"
++                                    BorderBrush="#1AFFFFFF" BorderThickness="1"
++                                    Padding="18,14" Margin="0,0,0,14">
++                                <StackPanel>
++                                    <TextBlock Text="Perfil de rendimiento" Foreground="White"
++                                               FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"/>
++                                    <TextBlock x:Name="TxtPerfStatus" Text="" Foreground="#5B9CF6"
++                                               FontSize="11" Margin="0,0,0,10"/>
++                                    <RadioButton x:Name="RbPerfBalanced" GroupName="PerfProfile"
++                                                 Style="{StaticResource ModernRb}" Click="RbPerf_Click">
++                                        <TextBlock TextWrapping="Wrap"
++                                                   Text="Equilibrado: todo activo. Pasa solo a Gaming mientras haya un juego delante."/>
++                                    </RadioButton>
++                                    <RadioButton x:Name="RbPerfGaming" GroupName="PerfProfile"
++                                                 Style="{StaticResource ModernRb}" Click="RbPerf_Click">
++                                        <TextBlock TextWrapping="Wrap"
++                                                   Text="Gaming (siempre): sin animaciones, efectos, vigilancia de escritorio y portales, avisos ni comprobación de actualizaciones."/>
++                                    </RadioButton>
++                                    <RadioButton x:Name="RbPerfSaver" GroupName="PerfProfile"
++                                                 Style="{StaticResource ModernRb}" Click="RbPerf_Click">
++                                        <TextBlock TextWrapping="Wrap"
++                                                   Text="Ahorro de recursos: sin animaciones, efectos ni comprobación de actualizaciones. Todo lo demás sigue igual."/>
++                                    </RadioButton>
++                                    <TextBlock Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="0,10,0,0"
++                                               Text="El guardado automático y la recuperación tras reiniciar Explorer, cambiar de monitor o suspender siguen activos en todos los perfiles."/>
++                                </StackPanel>
++                            </Border>
++
++                            <Border Background="#141428" CornerRadius="4"
++                                    BorderBrush="#1AFFFFFF" BorderThickness="1"
++                                    Padding="18,14" Margin="0,0,0,14">
++                                <StackPanel>
++                                    <TextBlock Text="Detección de juegos" Foreground="White"
++                                               FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"/>
++                                    <TextBlock Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="0,0,0,10"
++                                               Text="Solo se usa con el perfil Equilibrado. KUID mira qué ventana está delante cada pocos segundos; no lee ni toca nada dentro de los juegos."/>
++                                    <CheckBox x:Name="CbAutoGaming"
++                                              Content="Activar Gaming automáticamente al detectar un juego"
++                                              Style="{StaticResource ModernCb}"
++                                              Click="CbAutoGaming_Click"/>
++                                    <CheckBox x:Name="CbGamingFullscreen"
++                                              Content="Considerar juego cualquier app a pantalla completa sin barra de título"
++                                              Style="{StaticResource ModernCb}"
++                                              Click="CbGamingFullscreen_Click"/>
++                                </StackPanel>
++                            </Border>
++
++                            <Border Background="#141428" CornerRadius="4"
++                                    BorderBrush="#1AFFFFFF" BorderThickness="1"
++                                    Padding="18,14" Margin="0,0,0,0">
++                                <StackPanel>
++                                    <TextBlock Text="Listas propias" Foreground="White"
++                                               FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"/>
++                                    <TextBlock Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="0,0,0,10"
++                                               Text="Nombre del proceso sin «.exe» (lo ves en el Administrador de tareas), uno por línea."/>
++                                    <TextBlock Text="Siempre cuentan como juego (aunque estén en ventana):"
++                                               Style="{StaticResource FieldLabel}" Margin="0,0,0,4"/>
++                                    <TextBox x:Name="TbGamingProcesses" Style="{StaticResource DarkTextBox}"
++                                             AcceptsReturn="True" TextWrapping="Wrap" Height="70"
++                                             VerticalScrollBarVisibility="Auto"
++                                             LostFocus="TbGamingLists_LostFocus"/>
++                                    <TextBlock Text="Nunca cuentan como juego (p. ej. un reproductor de vídeo):"
++                                               Style="{StaticResource FieldLabel}" Margin="0,10,0,4"/>
++                                    <TextBox x:Name="TbGamingIgnored" Style="{StaticResource DarkTextBox}"
++                                             AcceptsReturn="True" TextWrapping="Wrap" Height="70"
++                                             VerticalScrollBarVisibility="Auto"
++                                             LostFocus="TbGamingLists_LostFocus"/>
++                                </StackPanel>
++                            </Border>
++                        </StackPanel>
+ 
+                         <!-- ════ PÁGINA: Almacenamiento ════ -->
+                         <StackPanel x:Name="PageStorage" Visibility="Collapsed">
+--- a/Views/GlobalSettingsWindow.xaml.cs
++++ b/Views/GlobalSettingsWindow.xaml.cs
+@@ -19,6 +19,7 @@
+             InitializeComponent();
+             _s = FenceManager.Instance.Settings;
+             LoadSettings();
++            LoadPerformanceSettings();
+             TbStoragePath.Text = StorageService.StorageInfo;
+             _loading = false;
+         }
+@@ -39,6 +40,7 @@
+             PageBehavior.Visibility   = Visibility.Collapsed;
+             PageOrganize.Visibility   = Visibility.Collapsed;
+             PageSystem.Visibility     = Visibility.Collapsed;
++            PagePerformance.Visibility = Visibility.Collapsed;
+             PageStorage.Visibility    = Visibility.Collapsed;
+             PageApply.Visibility      = Visibility.Collapsed;
+             PageMods.Visibility       = Visibility.Collapsed;
+@@ -48,11 +50,82 @@
+             else if (sender == NavBehavior)   PageBehavior.Visibility   = Visibility.Visible;
+             else if (sender == NavOrganize)   PageOrganize.Visibility   = Visibility.Visible;
+             else if (sender == NavSystem)     PageSystem.Visibility     = Visibility.Visible;
++            else if (sender == NavPerformance) { PagePerformance.Visibility = Visibility.Visible; UpdatePerfStatus(); }
+             else if (sender == NavStorage)    PageStorage.Visibility    = Visibility.Visible;
+             else if (sender == NavApply)      PageApply.Visibility      = Visibility.Visible;
+             else if (sender == NavMods)       { PageMods.Visibility     = Visibility.Visible; RefreshModsList(); }
+         }
+ 
++        // ── Rendimiento y Gaming (Fase 5) ──────────────────────────────────────
++        private void LoadPerformanceSettings()
++        {
++            PerformanceProfile p = PerformancePolicy.Sanitize(_s.PerformanceProfile);
++            RbPerfBalanced.IsChecked = p == PerformanceProfile.Balanced;
++            RbPerfGaming.IsChecked   = p == PerformanceProfile.Gaming;
++            RbPerfSaver.IsChecked    = p == PerformanceProfile.PowerSaver;
++
++            CbAutoGaming.IsChecked       = _s.AutoGamingMode;
++            CbGamingFullscreen.IsChecked = _s.GamingDetectFullscreen;
++
++            TbGamingProcesses.Text = string.Join(Environment.NewLine, _s.GamingProcesses ?? new System.Collections.Generic.List<string>());
++            TbGamingIgnored.Text   = string.Join(Environment.NewLine, _s.GamingIgnoredProcesses ?? new System.Collections.Generic.List<string>());
++            UpdatePerfStatus();
++        }
++
++        private void UpdatePerfStatus()
++        {
++            TxtPerfStatus.Text = PerformanceCoordinator.Instance.DescribeStatus(_s);
++        }
++
++        /// <summary>Guarda el ajuste y reevalúa el plan al instante.</summary>
++        private void ApplyPerformanceChange()
++        {
++            FenceManager.Instance.SaveSettings();
++            PerformanceCoordinator.Instance.Refresh();
++            UpdatePerfStatus();
++        }
++
++        private void RbPerf_Click(object sender, RoutedEventArgs e)
++        {
++            if (_loading) return;
++            _s.PerformanceProfile =
++                sender == RbPerfGaming ? PerformanceProfile.Gaming
++                : sender == RbPerfSaver ? PerformanceProfile.PowerSaver
++                : PerformanceProfile.Balanced;
++            ApplyPerformanceChange();
++        }
++
++        private void CbAutoGaming_Click(object sender, RoutedEventArgs e)
++        {
++            if (_loading) return;
++            _s.AutoGamingMode = CbAutoGaming.IsChecked == true;
++            ApplyPerformanceChange();
++        }
++
++        private void CbGamingFullscreen_Click(object sender, RoutedEventArgs e)
++        {
++            if (_loading) return;
++            _s.GamingDetectFullscreen = CbGamingFullscreen.IsChecked == true;
++            ApplyPerformanceChange();
++        }
++
++        private void TbGamingLists_LostFocus(object sender, RoutedEventArgs e)
++        {
++            if (_loading) return;
++            _s.GamingProcesses        = ParseProcessList(TbGamingProcesses.Text);
++            _s.GamingIgnoredProcesses = ParseProcessList(TbGamingIgnored.Text);
++            ApplyPerformanceChange();
++        }
++
++        /// <summary>Texto libre (una entrada por línea, o separadas por coma/punto y coma) → nombres normalizados sin repetidos.</summary>
++        private static System.Collections.Generic.List<string> ParseProcessList(string? text) =>
++            (text ?? string.Empty)
++                .Split(new[] { '\r', '\n', ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
++                .Select(ProcessNames.Normalize)
++                .Where(n => n.Length > 0)
++                .Distinct()
++                .ToList();
++
+         // ── Load ───────────────────────────────────────────────────────────────
+         private void LoadSettings()
+         {

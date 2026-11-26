@@ -1,0 +1,551 @@
+﻿<Window x:Class="KUID.Views.FencePanel"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:fa="clr-namespace:FontAwesome.Sharp;assembly=FontAwesome.Sharp"
+        xmlns:local="clr-namespace:KUID.Views"
+        Title="FencePanel"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ShowInTaskbar="False"
+        ResizeMode="CanResize"
+        MinWidth="160"
+        MinHeight="36"
+        MouseMove="Window_MouseMove"
+        PreviewMouseLeftButtonDown="Window_PreviewMouseLeftButtonDown"
+        MouseEnter="Window_MouseEnter"
+        MouseLeave="Window_MouseLeave"
+        Closing="Window_Closing"
+        Loaded="Window_Loaded">
+
+    <Window.Resources>
+
+        <!-- ── Paleta Fences 6 ── -->
+        <SolidColorBrush x:Key="AccentBrush"    Color="#5B9CF6"/>
+        <SolidColorBrush x:Key="TextPrimary"    Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="TextSecondary"  Color="#8899BB"/>
+        <SolidColorBrush x:Key="GlassBorder"    Color="#28FFFFFF"/>
+        <SolidColorBrush x:Key="BtnHover"       Color="#1AFFFFFF"/>
+
+        <!-- ── Botón título — esquinas cuadradas, estilo Fences 6 ── -->
+        <Style x:Key="TitleBarButtonStyle" TargetType="Button">
+            <Setter Property="Width"           Value="22"/>
+            <Setter Property="Height"          Value="22"/>
+            <Setter Property="Margin"          Value="1,0"/>
+            <Setter Property="Background"      Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor"          Value="Hand"/>
+            <Setter Property="Focusable"       Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="3" BorderThickness="0">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background"
+                                        Value="{StaticResource BtnHover}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.65"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.35"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ── ScrollBar slim ── -->
+        <Style TargetType="ScrollBar">
+            <Setter Property="Width"      Value="3"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid>
+                            <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                <Track.Thumb>
+                                    <Thumb>
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border Background="#3CFFFFFF"
+                                                        CornerRadius="1" Margin="1,2"/>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+    </Window.Resources>
+
+    <!-- ══════════════════════════════════════════════
+         PANEL PRINCIPAL — SIN bordes redondeados (Fences 6)
+         The outer Grid carries the drop shadow so the bitmap-effect
+         render target is isolated from MainBorder's semi-transparent
+         background — prevents DWM from collapsing the alpha channel.
+    ══════════════════════════════════════════════ -->
+    <Grid>
+        <Grid.Effect>
+            <DropShadowEffect x:Name="PanelGlow"
+                              Color="#5B9CF6"
+                              BlurRadius="20"
+                              ShadowDepth="0"
+                              Opacity="0.18"/>
+        </Grid.Effect>
+
+    <Border x:Name="MainBorder"
+            Background="#D20A0A18"
+            BorderBrush="#285B9CF6"
+            BorderThickness="1"
+            CornerRadius="0"
+            ClipToBounds="True">
+        <Grid>
+
+            <!-- Línea de acento superior (1px, color sólido) -->
+            <Border Height="1"
+                    VerticalAlignment="Top"
+                    IsHitTestVisible="False"
+                    Background="#5B9CF6"
+                    Opacity="0.6"/>
+
+            <Grid x:Name="MainGrid">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="34"/>
+                    <RowDefinition x:Name="ContentRow" Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- ══════════════════════════════════════
+                     BARRA DE TÍTULO — estilo Fences 6
+                ══════════════════════════════════════ -->
+                <Border x:Name="TitleBar"
+                        Grid.Row="0"
+                        CornerRadius="0"
+                        MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+                    <Border.ContextMenu>
+                        <ContextMenu Background="#F0080814"
+                                     BorderBrush="#25FFFFFF"
+                                     BorderThickness="1"
+                                     HasDropShadow="True"
+                                     Opened="ContextMenu_Opened"
+                                     Closed="ContextMenu_Closed">
+                            <ContextMenu.Resources>
+                                <Style TargetType="MenuItem" BasedOn="{StaticResource FluentMenuItem}">
+                                    <Setter Property="Foreground" Value="#D8FFFFFF"/>
+                                    <Setter Property="FontSize"   Value="11.5"/>
+                                    <Setter Property="FontFamily" Value="Segoe UI"/>
+                                </Style>
+                                <Style TargetType="Separator">
+                                    <Setter Property="Background" Value="#18FFFFFF"/>
+                                </Style>
+                            </ContextMenu.Resources>
+                            <MenuItem x:Name="MenuPortalOpen" Header="📂  Abrir carpeta en el Explorador" Click="BtnFolderPortal_Click" Visibility="Collapsed"/>
+                            <MenuItem x:Name="MenuPortalChange" Header="📁  Vincular a carpeta (Portal)..." Click="MenuPortalChange_Click"/>
+                            <MenuItem x:Name="MenuPortalDetach" Header="🔀  Desvincular portal (Fence normal)" Click="MenuPortalDetach_Click" Visibility="Collapsed"/>
+                            <Separator/>
+                            <MenuItem Header="🔄  Recargar contenido" Click="MenuReload_Click"/>
+                            <MenuItem Header="✏  Renombrar Fence" Click="MenuRename_Click"/>
+                    <MenuItem Header="🖼 Skin de imagen (PNG)..." Click="MenuSkin_Click"/>
+                    <MenuItem Header="🚫 Quitar skin" Click="MenuSkinRemove_Click"/>
+                            <Separator/>
+                            <MenuItem Header="⚙  Configuración Global" Click="BtnSettings_Click"/>
+                            <Separator/>
+                            <MenuItem Header="🗑  Eliminar Fence" Click="BtnDeletePanel_Click"/>
+                        </ContextMenu>
+                    </Border.ContextMenu>
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#28FFFFFF" Offset="0"/>
+                            <GradientStop Color="#08FFFFFF" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+
+                    <Grid Margin="10,0,6,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="6"/>
+                            <ColumnDefinition Width="6"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Barra de acento vertical izquierda -->
+                        <Rectangle Grid.Column="0"
+                                   x:Name="AccentBar"
+                                   Width="2"
+                                   HorizontalAlignment="Left"
+                                   VerticalAlignment="Stretch"
+                                   Margin="0,6,0,6"
+                                   Fill="#5B9CF6"
+                                   RadiusX="1" RadiusY="1"/>
+
+                        <!-- Título -->
+                        <Grid x:Name="TitleHost" Grid.Column="0" Grid.ColumnSpan="4" VerticalAlignment="Center" Margin="16,0,0,0">
+                            <TextBlock x:Name="TitleText"
+                                       Text="Nuevo Fence"
+                                       Foreground="#E8FFFFFF"
+                                       FontWeight="Medium"
+                                       FontSize="11.5"
+                                       VerticalAlignment="Center"
+                                       MouseLeftButtonDown="TitleText_MouseLeftButtonDown"
+                                       Cursor="Hand"
+                                       ToolTip="Doble clic para renombrar"
+                                       TextTrimming="CharacterEllipsis"
+                                       FontFamily="Segoe UI"/>
+
+                            <TextBox x:Name="TitleEdit"
+                                     Foreground="White"
+                                     Background="Transparent"
+                                     BorderThickness="0,0,0,1"
+                                     BorderBrush="#5B9CF6"
+                                     FontWeight="Medium"
+                                     FontSize="11.5"
+                                     CaretBrush="White"
+                                     VerticalAlignment="Center"
+                                     Visibility="Collapsed"
+                                     Padding="0"
+                                     Margin="0"
+                                     VerticalContentAlignment="Center"
+                                     HorizontalAlignment="Stretch"
+                                     LostFocus="TitleEdit_LostFocus"
+                                     KeyDown="TitleEdit_KeyDown"
+                                     FontFamily="Segoe UI"/>
+                        </Grid>
+
+                        <!-- Botones -->
+                        <StackPanel x:Name="TitleButtonsHost"
+                                    Grid.Column="3"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center">
+
+                            <Button x:Name="BtnFolderPortal"
+                                    Style="{StaticResource TitleBarButtonStyle}"
+                                    ToolTip="Abrir carpeta en Explorador"
+                                    Visibility="Collapsed"
+                                    Click="BtnFolderPortal_Click">
+                                <TextBlock Text="&#xE8B7;"
+                                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                           FontSize="12" Foreground="#88CCFF"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           TextOptions.TextFormattingMode="Display"/>
+                            </Button>
+
+                            <Button x:Name="BtnLock"
+                                    Style="{StaticResource TitleBarButtonStyle}"
+                                    ToolTip="Bloquear movimiento"
+                                    Click="BtnLock_Click">
+                                <TextBlock x:Name="LockIcon" Text="&#xE785;"
+                                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                           FontSize="12" Foreground="#B0FFFFFF"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           TextOptions.TextFormattingMode="Display"/>
+                            </Button>
+
+                            <Button x:Name="BtnPin"
+                                    Style="{StaticResource TitleBarButtonStyle}"
+                                    ToolTip="Anclar expandido"
+                                    Click="BtnPin_Click">
+                                <TextBlock x:Name="PinIcon" Text="&#xE718;"
+                                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                           FontSize="12" Foreground="#B0FFFFFF"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           TextOptions.TextFormattingMode="Display"/>
+                            </Button>
+
+                            <Button x:Name="BtnCollapse"
+                                    Style="{StaticResource TitleBarButtonStyle}"
+                                    ToolTip="Colapsar / Expandir"
+                                    Click="BtnCollapse_Click">
+                                <TextBlock x:Name="CollapseIcon" Text="&#xE738;"
+                                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                           FontSize="12" Foreground="#B0FFFFFF"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           TextOptions.TextFormattingMode="Display"/>
+                            </Button>
+
+                            <Button x:Name="BtnSettings"
+                                    Style="{StaticResource TitleBarButtonStyle}"
+                                    ToolTip="Configuración"
+                                    Click="BtnSettings_Click">
+                                <TextBlock Text="&#xE713;"
+                                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                           FontSize="12" Foreground="#B0FFFFFF"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           TextOptions.TextFormattingMode="Display"/>
+                            </Button>
+
+                            <Button x:Name="BtnDeletePanel"
+                                    Style="{StaticResource TitleBarButtonStyle}"
+                                    ToolTip="Eliminar panel"
+                                    Click="BtnDeletePanel_Click">
+                                <TextBlock Text="&#xE74D;"
+                                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                           FontSize="12" Foreground="#CCFF6B6B"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           TextOptions.TextFormattingMode="Display"/>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Separador bajo título -->
+                <Rectangle Grid.Row="0"
+                            Height="1"
+                            VerticalAlignment="Bottom"
+                            IsHitTestVisible="False"
+                            Fill="#18FFFFFF"/>
+
+                <!-- ══════════════════════════════════════
+                     ÁREA DE CONTENIDO
+                ══════════════════════════════════════ -->
+                <Border x:Name="ContentBorder"
+                        Grid.Row="1"
+                        Background="Transparent"
+                        CornerRadius="0"
+                        ClipToBounds="True"
+                        AllowDrop="True"
+                        PreviewDragOver="ContentBorder_PreviewDragOver"
+                        DragLeave="ContentBorder_DragLeave"
+                        Drop="ContentBorder_Drop">
+
+                    <Grid>
+                        <!-- Drop hint -->
+                        <StackPanel x:Name="DropHint"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    IsHitTestVisible="False"
+                                    Panel.ZIndex="1"
+                                    Visibility="Visible">
+                            <TextBlock Text="↓"
+                                       FontSize="18"
+                                       HorizontalAlignment="Center"
+                                       Foreground="#22FFFFFF"
+                                       FontFamily="Segoe UI"/>
+                            <TextBlock Text="Arrastra accesos aquí"
+                                       Foreground="#28FFFFFF"
+                                       FontSize="9.5"
+                                       FontWeight="Light"
+                                       FontFamily="Segoe UI"
+                                       Margin="0,3,0,0"/>
+                        </StackPanel>
+
+                        <ScrollViewer x:Name="ContentScroll"
+                                      VerticalScrollBarVisibility="Hidden"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      PanningMode="VerticalOnly"
+                                      CanContentScroll="False">
+
+                            <ItemsControl x:Name="ContentItems" Margin="5,5,5,6"
+                              VerticalAlignment="{Binding IconVAlignment, RelativeSource={RelativeSource AncestorType=Window}}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <local:AlignedWrapPanel ItemWidth="72"
+                                                ItemHeight="88"
+                                                Margin="2"
+                                                RowAlignment="{Binding IconHAlignment, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border x:Name="ShortcutBorder"
+                                                Background="Transparent"
+                                                BorderBrush="Transparent"
+                                                BorderThickness="1"
+                                                CornerRadius="4"
+                                                Margin="0" Padding="0"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Top"
+                                                Cursor="Hand"
+                                                RenderTransformOrigin="0.5,0.5"
+                                                MouseLeftButtonUp="ShortcutItem_Click"
+                                                MouseMove="ShortcutBorder_MouseMove"
+                                                MouseEnter="ShortcutBorder_MouseEnter"
+                                                MouseLeave="ShortcutBorder_MouseLeave">
+
+                                            <Border.RenderTransform>
+                                                <ScaleTransform x:Name="ItemScale"
+                                                                ScaleX="1" ScaleY="1"/>
+                                            </Border.RenderTransform>
+
+                                            <Grid x:Name="ShortcutGrid"
+                                                  Width="68" Height="84"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Top">
+
+                                                <!-- Fila 0: icono (centrado si no hay nombres) · Fila 1: nombre justo debajo del icono.
+                                                     Con nombres la celda se ajusta al contenido: mismo aire arriba y abajo y sin solaparse. -->
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="*"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                </Grid.RowDefinitions>
+
+                                                <!-- Botón eliminar -->
+                                                <!-- Anclado a la esquina del ICONO (no de la celda), sea cual sea el tamaño de icono -->
+                                                <Grid Width="{Binding ActualWidth, ElementName=IconContainer}"
+                                                      Height="{Binding ActualHeight, ElementName=IconContainer}"
+                                                      HorizontalAlignment="Center"
+                                                      VerticalAlignment="{Binding VerticalAlignment, ElementName=IconContainer}"
+                                                      Margin="{Binding Margin, ElementName=IconContainer}"
+                                                      Panel.ZIndex="3">
+                                                    <!-- Margen superior -2: la fila de arriba empieza pegada al borde del contenido y un valor más negativo la recortaba -->
+                                                    <Button x:Name="BtnDeleteShortcut"
+                                                            Width="16" Height="16"
+                                                            HorizontalAlignment="Right"
+                                                            VerticalAlignment="Top"
+                                                            Background="#E0C0392B"
+                                                            Foreground="White"
+                                                            BorderThickness="0"
+                                                            FontSize="8" FontWeight="Bold"
+                                                            Visibility="Collapsed"
+                                                            Content="✕"
+                                                            Click="BtnDeleteShortcut_Click"
+                                                            Margin="0,-2,-5,0"
+                                                            Padding="0">
+                                                        <Button.Template>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Border x:Name="bd"
+                                                                        Background="{TemplateBinding Background}"
+                                                                        BorderBrush="#66000000" BorderThickness="1"
+                                                                        CornerRadius="8">
+                                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                </Border>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter TargetName="bd" Property="Background" Value="#FFEF4444"/>
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </Button.Template>
+                                                    </Button>
+                                                </Grid>
+
+                                                <!-- Glow de hover -->
+                                                <Ellipse x:Name="IconGlow"
+                                                         Width="48" Height="14"
+                                                         HorizontalAlignment="Center"
+                                                         VerticalAlignment="Top"
+                                                         Margin="0,40,0,0"
+                                                         Opacity="0"
+                                                         IsHitTestVisible="False"
+                                                         Panel.ZIndex="0">
+                                                    <Ellipse.Fill>
+                                                        <RadialGradientBrush>
+                                                            <GradientStop Color="#705B9CF6" Offset="0"/>
+                                                            <GradientStop Color="#005B9CF6" Offset="1"/>
+                                                        </RadialGradientBrush>
+                                                    </Ellipse.Fill>
+                                                </Ellipse>
+
+                                                <!-- Contenedor del ícono — cuadrado con leve radio -->
+                                                <Border x:Name="IconContainer"
+                                                        Width="48" Height="48"
+                                                        CornerRadius="6"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Top"
+                                                        Margin="0,2,0,0"
+                                                        Panel.ZIndex="1">
+                                                    <Border.Background>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                            <GradientStop Color="#35FFFFFF" Offset="0"/>
+                                                            <GradientStop Color="#10FFFFFF" Offset="1"/>
+                                                        </LinearGradientBrush>
+                                                    </Border.Background>
+                                                    <Border.Effect>
+                                                        <DropShadowEffect Color="Black"
+                                                                          BlurRadius="8"
+                                                                          ShadowDepth="2"
+                                                                          Opacity="0.35"/>
+                                                    </Border.Effect>
+
+                                                    <Image Source="{Binding Icon}"
+                                                           Width="32" Height="32"
+                                                           MaxWidth="200" MaxHeight="200"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center"
+                                                           Stretch="Uniform"
+                                                           RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                </Border>
+
+                                                <!-- Nombre -->
+                                                <TextBlock Text="{Binding Name}"
+                                                           Foreground="#B8FFFFFF"
+                                                           FontSize="9"
+                                                           FontFamily="Segoe UI"
+                                                           TextWrapping="Wrap"
+                                                           TextAlignment="Center"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Grid.Row="1"
+                                                           VerticalAlignment="Top"
+                                                           HorizontalAlignment="Center"
+                                                           Margin="2,0,2,5"
+                                                           LineHeight="11"
+                                                           MaxHeight="22"
+                                                           Width="66"
+                                                           Panel.ZIndex="1">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding LabelMode, RelativeSource={RelativeSource AncestorType=Window}}" Value="Hidden">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding LabelMode, RelativeSource={RelativeSource AncestorType=Window}}" Value="Hover"/>
+                                                    <Condition Binding="{Binding IsMouseOver, ElementName=ShortcutBorder}" Value="False"/>
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="Opacity" Value="0"/>
+                                            </MultiDataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                                            </Grid>
+
+                                            <Border.ContextMenu>
+                                                <ContextMenu Background="#F0080814"
+                                                             BorderBrush="#25FFFFFF"
+                                                             BorderThickness="1"
+                                                             HasDropShadow="True" Opened="ContextMenu_Opened" Closed="ContextMenu_Closed">
+                                                    <ContextMenu.Resources>
+                                                        <Style TargetType="MenuItem" BasedOn="{StaticResource FluentMenuItem}">
+                                                            <Setter Property="Foreground" Value="#D8FFFFFF"/>
+                                                            <Setter Property="FontSize"   Value="11.5"/>
+                                                            <Setter Property="FontFamily" Value="Segoe UI"/>
+                                                        </Style>
+                                                        <Style TargetType="Separator">
+                                                            <Setter Property="Background" Value="#18FFFFFF"/>
+                                                        </Style>
+                                                    </ContextMenu.Resources>
+                                                    <MenuItem Header="▶  Abrir"            Click="Ctx_Open_Click"/>
+                                                    <MenuItem Header="📂  Abrir ubicación" Click="Ctx_OpenLocation_Click"/>
+                                                    <Separator/>
+                                                    <MenuItem Header="✏  Renombrar"        Click="Ctx_Rename_Click"/>
+                                                    <MenuItem Header="🔄  Recargar ícono"  Click="Ctx_ReloadIcon_Click"/>
+                                                    <Separator/>
+                                                    <MenuItem Header="🗑  Eliminar"         Click="Ctx_Delete_Click"/>
+                                                </ContextMenu>
+                                            </Border.ContextMenu>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+    </Grid>
+</Window>

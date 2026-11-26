@@ -1,0 +1,385 @@
+--- a/README.md
++++ b/README.md
+@@ -467,3 +467,32 @@
+   porque marcar como perdidos los accesos a unidades desconectadas dañaría datos.
+ 
+ **Verificación:** la lógica pura (36 casos) compila y pasa fuera de Windows. La parte WPF (paneles, bandeja, ventana de configuración) **requiere probarse en Windows**.
++
++---
++
++## Temas animados con partículas (Fase 5D)
++
++Hasta ahora los temas animados solo hacían pulsar el brillo del borde. Ahora hay **animación real** con un motor de partículas liviano
++(`Services/ParticleField.cs`, lógica pura y probada; `Views/ParticleOverlay.cs`, una capa que lo dibuja con un solo temporizador de ~30 fps,
++pinceles congelados reutilizados y pausa automática cuando el panel no es visible).
++
++**Temas nuevos** (✦ en el diálogo del panel): Lluvia (partículas), Nieve, Brasas, Estrellas parpadeantes y Aurora.
++
++**Personalización por panel** (se guarda con el layout; los datos antiguos cargan con los valores por defecto):
++
++| Ajuste | Rango | Notas |
++|---|---|---|
++| Color | cualquier `#RRGGBB` / `#RGB`, o *Auto* | 7 colores rápidos + campo hexadecimal |
++| Velocidad | 0.2× – 3× | se aplica en vivo al arrastrar el deslizador |
++| Cantidad | 0× – 2.5× | máximo 220 partículas por panel; 0 = ninguna |
++
++**Mods propios** (`Mods/*.kuid`): cada archivo aparece ahora en la lista de temas del panel (📦). Para un mod de partículas:
++
++```json
++{ "Type": "rain", "Color": "#00D4FF", "ParticleSpeed": 1.2, "ParticleDensity": 1.0 }
++```
++
++`Type`: `rain`, `snow`, `embers`, `starfield` o `aurora`. Sin `Type`, el mod sigue siendo el brillo de borde de siempre. El botón de ejemplo en
++Configuración → Mods crea `mi_lluvia_neon.kuid`. La personalización del panel se combina con la del mod (la velocidad y la cantidad se multiplican; el color del panel manda).
++
++**Rendimiento:** en Gaming y Ahorro las animaciones se detienen (la capa se elimina del panel) y vuelven al salir. Cuesta 0 con «Sin animación».
+--- a/Models/FenceModels.cs
++++ b/Models/FenceModels.cs
+@@ -56,6 +56,9 @@
+         public bool IsLocked         { get; set; } = false;
+         public bool IsPinned         { get; set; } = false;
+         public string AnimationTheme { get; set; } = "none";  // animation theme id
++        public string AnimationColor   { get; set; } = "";    // "" = color propio del tema (temas fx-* y mods con «Type»)
++        public double AnimationSpeed   { get; set; } = 1.0;   // multiplicador de velocidad (0.1 – 4)
++        public double AnimationDensity { get; set; } = 1.0;   // multiplicador de cantidad de partículas (0 – 3)
+         public bool IsFolderPortal   { get; set; } = false;   // true = espejo de carpeta física (Folder Portal)
+         public string? FolderPortalPath { get; set; } = null; // ruta del directorio reflejado
+         public List<ShortcutData> Shortcuts { get; set; } = new();
+--- a/Services/LayoutValidator.cs
++++ b/Services/LayoutValidator.cs
+@@ -106,6 +106,14 @@
+ 
+             if (f.AnimationTheme == null) { f.AnimationTheme = "none"; n++; }
+ 
++            // Personalización de animaciones: color hex válido (o vacío) y multiplicadores dentro de rango.
++            string cleanColor = AnimationThemes.NormalizeColor(f.AnimationColor);
++            if (cleanColor != (f.AnimationColor ?? string.Empty)) { f.AnimationColor = cleanColor; n++; }
++            double animSpeed = AnimationThemes.ClampSpeed(f.AnimationSpeed);
++            if (animSpeed != f.AnimationSpeed) { f.AnimationSpeed = animSpeed; n++; }
++            double animDensity = AnimationThemes.ClampDensity(f.AnimationDensity);
++            if (animDensity != f.AnimationDensity) { f.AnimationDensity = animDensity; n++; }
++
+             if (f.IsFolderPortal && string.IsNullOrWhiteSpace(f.FolderPortalPath))
+             {
+                 f.IsFolderPortal = false; n++;
+--- a/Views/FencePanel.xaml.cs
++++ b/Views/FencePanel.xaml.cs
+@@ -301,11 +301,27 @@
+                     g.Children.Remove(_animCanvas);
+             }
+             _animCanvas = null;
++
++            if (_fxOverlay != null)
++            {
++                _fxOverlay.Stop();
++                if (MainBorder.Child is System.Windows.Controls.Grid fxHost)
++                    fxHost.Children.Remove(_fxOverlay);
++                _fxOverlay = null;
++            }
++
+             MainBorder.Effect = null;
+         }
+ 
+         private void StartBuiltinAnimation(string theme)
+         {
++            // Temas de partículas (fx-*): una sola capa de dibujo con un único temporizador.
++            if (AnimationThemes.TryGetKind(theme, out ParticleKind fxKind))
++            {
++                StartParticleTheme(fxKind, null, 1.0, 1.0);
++                return;
++            }
++
+             // All built-in animations use WPF effects / dispatcher timers
+             switch (theme)
+             {
+@@ -494,6 +510,55 @@
+             _animTimer.Start();
+         }
+ 
++        // ── Temas de partículas (fx-*) ─────────────────────────────────────────
++        private ParticleOverlay? _fxOverlay;
++        private ParticleKind _fxKind;
++        private string? _fxBaseColor;
++        private double _fxBaseSpeed = 1.0, _fxBaseDensity = 1.0;
++
++        /// <summary>Carpeta donde viven los mods .kuid (junto al ejecutable).</summary>
++        public static string ModsFolderPath =>
++            System.IO.Path.Combine(
++                System.IO.Path.GetDirectoryName(System.Diagnostics.Process.GetCurrentProcess().MainModule!.FileName)!,
++                "Mods");
++
++        private void StartParticleTheme(ParticleKind kind, string? themeColor, double themeSpeed, double themeDensity)
++        {
++            if (MainBorder.Child is not System.Windows.Controls.Grid host)
++            {
++                Logger.Warn("Tema de partículas: el panel no tiene el contenedor esperado.");
++                return;
++            }
++
++            _fxKind        = kind;
++            _fxBaseColor   = themeColor;
++            _fxBaseSpeed   = themeSpeed;
++            _fxBaseDensity = themeDensity;
++
++            var overlay = new ParticleOverlay(kind) { IsHitTestVisible = false };
++            overlay.Configure(ResolveFxColor(), ResolveFxSpeed(), ResolveFxDensity());
++            host.Children.Add(overlay);
++            _fxOverlay = overlay;
++        }
++
++        /// <summary>Reaplica color / velocidad / densidad del panel sobre la animación en marcha (sin reiniciarla).</summary>
++        public void UpdateAnimationTuning()
++        {
++            _fxOverlay?.Configure(ResolveFxColor(), ResolveFxSpeed(), ResolveFxDensity());
++        }
++
++        // Prioridad del color: el del panel → el del tema/mod → el predeterminado del tipo.
++        private System.Windows.Media.Color ResolveFxColor()
++        {
++            string hex = AnimationThemes.NormalizeColor(AnimationColor);
++            if (hex.Length == 0) hex = AnimationThemes.NormalizeColor(_fxBaseColor);
++            if (hex.Length == 0) hex = AnimationThemes.DefaultColor(_fxKind);
++            return (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
++        }
++
++        private double ResolveFxSpeed()   => AnimationThemes.ClampSpeed(_fxBaseSpeed * AnimationSpeed);
++        private double ResolveFxDensity() => AnimationThemes.ClampDensity(_fxBaseDensity * AnimationDensity);
++
+         // ── Mod loader (reads .kuid text files from Mods/ folder) ─────────────
+         private void LoadModAnimation(string filePath)
+         {
+@@ -504,6 +569,16 @@
+                 var mod  = Newtonsoft.Json.JsonConvert.DeserializeObject<KuidMod>(json);
+                 if (mod == null) return;
+ 
++                // Mod de partículas: «Type» elige el tema; Color / ParticleSpeed / ParticleDensity lo personalizan.
++                if (!string.IsNullOrWhiteSpace(mod.Type))
++                {
++                    if (AnimationThemes.TryParseTypeName(mod.Type, out ParticleKind modKind))
++                        StartParticleTheme(modKind, mod.Color, mod.ParticleSpeed, mod.ParticleDensity);
++                    else
++                        Logger.Warn($"Mod de animación: tipo desconocido «{mod.Type}». Válidos: rain, snow, embers, starfield, aurora.");
++                    return;
++                }
++
+                 var blur = new System.Windows.Media.Effects.DropShadowEffect
+                 {
+                     Color = (System.Windows.Media.Color)System.Windows.Media.ColorConverter
+@@ -538,6 +613,12 @@
+             public double  OpacitySpeed{ get; set; } = 0.7;
+             public double  Speed       { get; set; } = 0.08;
+             public int     FrameMs     { get; set; } = 50;
++
++            // Mods de partículas (opcionales; si «Type» está vacío se usa el brillo de borde de arriba)
++            public string? Type            { get; set; }
++            public string? Color           { get; set; }
++            public double  ParticleSpeed   { get; set; } = 1.0;
++            public double  ParticleDensity { get; set; } = 1.0;
+         }
+ 
+         public void ApplyButtonVisibility(bool lockBtn, bool pinBtn, bool collapseBtn, bool settingsBtn, bool deleteBtn)
+@@ -554,6 +635,9 @@
+         public string FenceTitle { get; set; } = "Nuevo Fence";
+         public bool ShowTitle { get; set; } = true;
+         public string AnimationTheme { get; set; } = "none";
++        public string AnimationColor   { get; set; } = "";    // "" = color propio del tema
++        public double AnimationSpeed   { get; set; } = 1.0;
++        public double AnimationDensity { get; set; } = 1.0;
+         public ObservableCollection<FenceShortcut> Shortcuts { get; } = new();
+ 
+         public event EventHandler<FencePanel>? PanelDeleted;
+@@ -595,6 +679,9 @@
+             _isPinned = d.IsPinned;
+             ShowTitle = d.ShowTitle;
+             AnimationTheme = d.AnimationTheme ?? "none";
++            AnimationColor = AnimationThemes.NormalizeColor(d.AnimationColor);
++            AnimationSpeed = AnimationThemes.ClampSpeed(d.AnimationSpeed);
++            AnimationDensity = AnimationThemes.ClampDensity(d.AnimationDensity);
+ 
+             // El fondo respeta la opacidad guardada (solo hay un suelo mínimo para que el panel siga
+             // recibiendo clics). Antes se forzaba el alfa a 0xD2 (82 %), anulando la opacidad elegida.
+@@ -2253,6 +2340,9 @@
+                 IsPinned = _isPinned,
+                 ShowTitle = ShowTitle,
+                 AnimationTheme = AnimationTheme,
++                AnimationColor = AnimationColor,
++                AnimationSpeed = AnimationSpeed,
++                AnimationDensity = AnimationDensity,
+                 IsFolderPortal = IsFolderPortal,
+                 FolderPortalPath = FolderPortalPath,
+                 Shortcuts = Shortcuts
+--- a/Views/FenceSettingsDialog.xaml
++++ b/Views/FenceSettingsDialog.xaml
+@@ -384,8 +384,68 @@
+                                 <ComboBoxItem Tag="rain"    Content="🌧  Lluvia"/>
+                                 <ComboBoxItem Tag="stars"   Content="⭐  Estrellas"/>
+                                 <ComboBoxItem Tag="electric" Content="⚡  Eléctrico"/>
++                                <ComboBoxItem Tag="fx-rain"      Content="✦  Lluvia (partículas)"/>
++                                <ComboBoxItem Tag="fx-snow"      Content="✦  Nieve"/>
++                                <ComboBoxItem Tag="fx-embers"    Content="✦  Brasas"/>
++                                <ComboBoxItem Tag="fx-starfield" Content="✦  Estrellas parpadeantes"/>
++                                <ComboBoxItem Tag="fx-aurora"    Content="✦  Aurora"/>
+                             </ComboBox>
+-                            <TextBlock Text="Las animaciones se cargan desde la carpeta Mods. Puedes crear las tuyas propias."
++                            <TextBlock Text="PERSONALIZAR  (temas ✦ y mods con «Type»)"
++                                       Foreground="#8899AA" FontSize="10" FontWeight="SemiBold" Margin="0,6,0,8"/>
++
++                            <Grid Margin="0,0,0,8">
++                                <Grid.ColumnDefinitions>
++                                    <ColumnDefinition Width="70"/>
++                                    <ColumnDefinition Width="*"/>
++                                </Grid.ColumnDefinitions>
++                                <TextBlock Text="Color" Foreground="#CCDDEE" FontSize="11" VerticalAlignment="Center"/>
++                                <StackPanel Grid.Column="1" Orientation="Horizontal">
++                                    <Border Tag="" Height="18" Padding="7,0" Margin="0,0,6,0" CornerRadius="9" Cursor="Hand"
++                                            Background="#22FFFFFF" ToolTip="Usar el color propio del tema"
++                                            MouseLeftButtonUp="AnimColor_Click">
++                                        <TextBlock Text="Auto" Foreground="#CCDDEE" FontSize="10" VerticalAlignment="Center"/>
++                                    </Border>
++                                    <Border Tag="#8FB8FF" Width="18" Height="18" Margin="0,0,5,0" CornerRadius="9" Cursor="Hand" Background="#8FB8FF" ToolTip="#8FB8FF" MouseLeftButtonUp="AnimColor_Click"/>
++                                    <Border Tag="#FFFFFF" Width="18" Height="18" Margin="0,0,5,0" CornerRadius="9" Cursor="Hand" Background="#FFFFFF" ToolTip="#FFFFFF" MouseLeftButtonUp="AnimColor_Click"/>
++                                    <Border Tag="#FF8A3D" Width="18" Height="18" Margin="0,0,5,0" CornerRadius="9" Cursor="Hand" Background="#FF8A3D" ToolTip="#FF8A3D" MouseLeftButtonUp="AnimColor_Click"/>
++                                    <Border Tag="#FFD84D" Width="18" Height="18" Margin="0,0,5,0" CornerRadius="9" Cursor="Hand" Background="#FFD84D" ToolTip="#FFD84D" MouseLeftButtonUp="AnimColor_Click"/>
++                                    <Border Tag="#3DFFB0" Width="18" Height="18" Margin="0,0,5,0" CornerRadius="9" Cursor="Hand" Background="#3DFFB0" ToolTip="#3DFFB0" MouseLeftButtonUp="AnimColor_Click"/>
++                                    <Border Tag="#C77DFF" Width="18" Height="18" Margin="0,0,5,0" CornerRadius="9" Cursor="Hand" Background="#C77DFF" ToolTip="#C77DFF" MouseLeftButtonUp="AnimColor_Click"/>
++                                    <Border Tag="#FF5C8A" Width="18" Height="18" Margin="0,0,8,0" CornerRadius="9" Cursor="Hand" Background="#FF5C8A" ToolTip="#FF5C8A" MouseLeftButtonUp="AnimColor_Click"/>
++                                    <TextBox x:Name="TbAnimColor" Width="76" FontSize="11" MaxLength="9"
++                                             Background="#1E1E3A" Foreground="White" BorderBrush="#3A4A6A"
++                                             ToolTip="Color hexadecimal (#RRGGBB). Vacío = color del tema."
++                                             LostFocus="TbAnimColor_LostFocus"/>
++                                </StackPanel>
++                            </Grid>
++
++                            <Grid Margin="0,0,0,8">
++                                <Grid.ColumnDefinitions>
++                                    <ColumnDefinition Width="70"/>
++                                    <ColumnDefinition Width="*"/>
++                                    <ColumnDefinition Width="44"/>
++                                </Grid.ColumnDefinitions>
++                                <TextBlock Text="Velocidad" Foreground="#CCDDEE" FontSize="11" VerticalAlignment="Center"/>
++                                <Slider x:Name="SliderAnimSpeed" Grid.Column="1" Minimum="0.2" Maximum="3" Value="1"
++                                        VerticalAlignment="Center" ValueChanged="SliderAnimSpeed_ValueChanged"/>
++                                <TextBlock x:Name="TbAnimSpeed" Grid.Column="2" Text="1.0×" Foreground="#8899AA"
++                                           FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Right"/>
++                            </Grid>
++
++                            <Grid Margin="0,0,0,8">
++                                <Grid.ColumnDefinitions>
++                                    <ColumnDefinition Width="70"/>
++                                    <ColumnDefinition Width="*"/>
++                                    <ColumnDefinition Width="44"/>
++                                </Grid.ColumnDefinitions>
++                                <TextBlock Text="Cantidad" Foreground="#CCDDEE" FontSize="11" VerticalAlignment="Center"/>
++                                <Slider x:Name="SliderAnimDensity" Grid.Column="1" Minimum="0" Maximum="2.5" Value="1"
++                                        VerticalAlignment="Center" ValueChanged="SliderAnimDensity_ValueChanged"/>
++                                <TextBlock x:Name="TbAnimDensity" Grid.Column="2" Text="1.0×" Foreground="#8899AA"
++                                           FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Right"/>
++                            </Grid>
++
++                            <TextBlock Text="Los temas ✦ y tus mods (carpeta Mods) se personalizan aquí. En modo Gaming y Ahorro las animaciones se detienen solas. Un mod de partículas es un .kuid con «Type»: rain, snow, embers, starfield o aurora."
+                                        Foreground="#4A5A70" FontSize="10" TextWrapping="Wrap"/>
+                         </StackPanel>
+                     </Border>
+--- a/Views/FenceSettingsDialog.xaml.cs
++++ b/Views/FenceSettingsDialog.xaml.cs
+@@ -60,11 +60,31 @@
+             CbPinned.IsChecked    = _fence.IsPinned;
+             CbShowTitle.IsChecked = _fence.ShowTitle;
+ 
++            // Mods del usuario (carpeta Mods): cada .kuid aparece como un tema más.
++            try
++            {
++                string modsDir = FencePanel.ModsFolderPath;
++                if (System.IO.Directory.Exists(modsDir))
++                    foreach (string file in System.IO.Directory.GetFiles(modsDir, "*.kuid"))
++                    {
++                        string modName = System.IO.Path.GetFileNameWithoutExtension(file);
++                        CbAnimation.Items.Add(new System.Windows.Controls.ComboBoxItem { Tag = modName, Content = "📦  " + modName });
++                    }
++            }
++            catch (System.Exception ex) { Logger.Warn("No se pudo listar los mods de animación.", ex); }
++
+             // Select animation theme in ComboBox
+             foreach (System.Windows.Controls.ComboBoxItem item in CbAnimation.Items)
+                 if (item.Tag?.ToString() == _fence.AnimationTheme)
+                 { CbAnimation.SelectedItem = item; break; }
+             if (CbAnimation.SelectedIndex < 0) CbAnimation.SelectedIndex = 0;
++
++            // Personalización de la animación
++            TbAnimColor.Text            = _fence.AnimationColor;
++            SliderAnimSpeed.Value       = _fence.AnimationSpeed;
++            SliderAnimDensity.Value     = _fence.AnimationDensity;
++            TbAnimSpeed.Text            = $"{_fence.AnimationSpeed:0.0}×";
++            TbAnimDensity.Text          = $"{_fence.AnimationDensity:0.0}×";
+         }
+ 
+         // ── Events ─────────────────────────────────────────────────────────────
+@@ -231,6 +251,47 @@
+             Save();
+         }
+ 
++        // ── Personalización de animaciones ─────────────────────────────────────
++        private void AnimColor_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
++        {
++            if (_loading || sender is not FrameworkElement fe) return;
++            string hex = AnimationThemes.NormalizeColor(fe.Tag?.ToString());   // "" = Auto
++            _fence.AnimationColor = hex;
++            TbAnimColor.Text = hex;
++            _fence.UpdateAnimationTuning();
++            Save();
++        }
++
++        private void TbAnimColor_LostFocus(object sender, RoutedEventArgs e)
++        {
++            if (_loading) return;
++            string hex = AnimationThemes.NormalizeColor(TbAnimColor.Text);
++            TbAnimColor.Text = hex;                       // corrige o vacía lo que no sea un color válido
++            _fence.AnimationColor = hex;
++            _fence.UpdateAnimationTuning();
++            Save();
++        }
++
++        private void SliderAnimSpeed_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
++        {
++            if (_loading || TbAnimSpeed == null) return;
++            double v = AnimationThemes.ClampSpeed(e.NewValue);
++            _fence.AnimationSpeed = v;
++            TbAnimSpeed.Text = $"{v:0.0}×";
++            _fence.UpdateAnimationTuning();
++            Save();
++        }
++
++        private void SliderAnimDensity_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
++        {
++            if (_loading || TbAnimDensity == null) return;
++            double v = AnimationThemes.ClampDensity(e.NewValue);
++            _fence.AnimationDensity = v;
++            TbAnimDensity.Text = $"{v:0.0}×";
++            _fence.UpdateAnimationTuning();
++            Save();
++        }
++
+         private void BtnClose_Click(object sender, RoutedEventArgs e) => this.Close();
+ 
+         // ── Helpers ────────────────────────────────────────────────────────────
+--- a/Views/GlobalSettingsWindow.xaml.cs
++++ b/Views/GlobalSettingsWindow.xaml.cs
+@@ -662,6 +662,18 @@
+   ""FrameMs"":      50
+ }");
+             }
++            // Ejemplo de mod de partículas (Type: rain | snow | embers | starfield | aurora)
++            string fxSamplePath = System.IO.Path.Combine(ModsFolder, "mi_lluvia_neon.kuid");
++            if (!System.IO.File.Exists(fxSamplePath))
++            {
++                System.IO.File.WriteAllText(fxSamplePath, @"{
++  ""Type"":            ""rain"",
++  ""Color"":           ""#00D4FF"",
++  ""ParticleSpeed"":   1.2,
++  ""ParticleDensity"": 1.0
++}");
++            }
++
+             System.Diagnostics.Process.Start("notepad.exe", samplePath);
+             RefreshModsList();
+         }
