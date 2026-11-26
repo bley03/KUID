@@ -291,6 +291,7 @@ namespace KUID.Views
         {
             ("NavHome",        "inicio tareas ayuda guia empezar"),
             ("NavAppearance",  "tema temas colores color fondo borde titulo tinte transparencia opacidad animado animados particulas animacion velocidad densidad brillo viento lluvia nieve aurora"),
+            ("NavStore",       "tienda efectos animaciones instalar gratis catalogo comprar descargar nuevos"),
             ("NavIcons",       "iconos tamano etiquetas nombres ocultar alinear alineacion centro izquierda derecha animacion hover raton globo ruta tooltip abrir"),
             ("NavFrame",       "marco borde bordes esquinas redondeo barra titulo texto fuente acento botones candado anclar colapsar skin imagen png decoracion galeria"),
             ("NavBehavior",    "comportamiento modo estatico autoroll colapsado snap iman imantar guias cuadricula grid reposo fantasma invisible oled barra limpia"),

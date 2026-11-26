@@ -75,6 +75,7 @@ namespace KUID.Views
 
             if      (sender == NavPerformance) UpdatePerfStatus();
             else if (sender == NavMods)        RefreshModsList();
+            else if (sender == NavStore)       EnsureStorePanel();
         }
 
         /// <summary>Cada botón de la barra lateral con su página, en el orden del menú.</summary>
@@ -82,6 +83,7 @@ namespace KUID.Views
         {
             (NavHome,        PageHome),
             (NavAppearance,  PageAppearance),
+            (NavStore,       PageStore),
             (NavIcons,       PageIcons),
             (NavFrame,       PageFrame),
             (NavBehavior,    PageBehavior),
@@ -316,16 +318,21 @@ namespace KUID.Views
 
         private void BtnReloadMods_Click(object sender, RoutedEventArgs e) => RefreshModsList();
 
-        private void BtnOpenStore_Click(object sender, RoutedEventArgs e)
+        /// <summary>La tienda se crea la primera vez que se abre la página (no gasta nada mientras nadie la usa).</summary>
+        private void EnsureStorePanel()
         {
-            var store = new StoreWindow { Owner = this };
-            store.ModsChanged += () =>
+            if (StoreHost.Content != null) return;
+            var panel = new StorePanel();
+            panel.ModsChanged += () =>
             {
                 RefreshModsList();
                 RefreshModThemeItems();
             };
-            store.ShowDialog();
+            StoreHost.Content = panel;
         }
+
+        /// <summary>Atajo de la página Mods hacia la página Tienda.</summary>
+        private void BtnOpenStore_Click(object sender, RoutedEventArgs e) => NavStore.IsChecked = true;
 
         private void BtnCreateSampleMod_Click(object sender, RoutedEventArgs e)
         {

@@ -9,13 +9,13 @@ using KUID.Services;
 namespace KUID.Views
 {
     /// <summary>
-    /// Tienda de efectos (gratuita por ahora). Izquierda: catálogo; derecha: vista previa en vivo del efecto elegido y
-    /// botón Instalar / Quitar. Instalar escribe un .kuid en la carpeta Mods (ver <see cref="StoreCatalog"/>).
-    /// Ventana construida en código, como <see cref="ColorPickerDialog"/>.
+    /// Tienda de efectos (gratuita por ahora), pensada para vivir dentro de la página «Tienda» de la configuración.
+    /// Izquierda: catálogo; derecha: vista previa en vivo del efecto elegido y botón Instalar / Quitar.
+    /// Instalar escribe un .kuid en la carpeta Mods (ver <see cref="StoreCatalog"/>). Construida en código.
     /// </summary>
-    public sealed class StoreWindow : Window
+    public sealed class StorePanel : UserControl
     {
-        /// <summary>Se dispara tras instalar o quitar un artículo, para que la ventana de configuración refresque sus listas.</summary>
+        /// <summary>Se dispara tras instalar o quitar un artículo, para que la configuración refresque sus listas.</summary>
         public event Action? ModsChanged;
 
         private readonly string _modsFolder = FencePanel.ModsFolderPath;
@@ -31,50 +31,25 @@ namespace KUID.Views
         private ParticleOverlay? _overlay;
         private StoreItem? _selected;
 
-        public StoreWindow()
+        public StorePanel()
         {
-            Title = "KUID · Tienda";
-            Width = 780;
-            Height = 540;
-            WindowStyle = WindowStyle.None;
-            AllowsTransparency = true;
-            Background = Brushes.Transparent;
-            ResizeMode = ResizeMode.NoResize;
-            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            // La página de configuración se desplaza en vertical, así que el panel necesita una altura propia.
+            Height = 440;
             FontFamily = new FontFamily("Segoe UI");
 
             BuildUI();
-            KeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
+            Loaded += (_, _) => { if (_overlay == null && _selected != null) StartPreview(_selected); };
+            Unloaded += (_, _) => StopPreview();
 
             if (StoreCatalog.Items.Count > 0) Select(StoreCatalog.Items[0]);
-        }
-
-        protected override void OnClosed(EventArgs e)
-        {
-            StopPreview();
-            base.OnClosed(e);
         }
 
         // ── Construcción de la interfaz ────────────────────────────────────────
         private void BuildUI()
         {
-            var root = new Border
-            {
-                Background = Solid(0x0C, 0x0C, 0x18),
-                BorderBrush = Solid(0x40, 0xFF, 0xFF, 0xFF),
-                BorderThickness = new Thickness(1)
-            };
-
-            var layout = new Grid();
-            layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(40) });
-            layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-
-            layout.Children.Add(BuildTitleBar());
-
             var body = new Grid();
-            body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(300) });
+            body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(270) });
             body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            Grid.SetRow(body, 1);
 
             UIElement left = BuildCatalogColumn();
             Grid.SetColumn(left, 0);
@@ -84,48 +59,19 @@ namespace KUID.Views
             Grid.SetColumn(right, 1);
             body.Children.Add(right);
 
-            layout.Children.Add(body);
-            root.Child = layout;
-            Content = root;
-        }
-
-        private UIElement BuildTitleBar()
-        {
-            var bar = new Grid { Background = Solid(0x06, 0x06, 0x0F) };
-            bar.Children.Add(new TextBlock
+            Content = new Border
             {
-                Text = "🛍  Tienda de efectos",
-                Foreground = Brushes.White,
-                FontSize = 12,
-                FontWeight = FontWeights.SemiBold,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(16, 0, 0, 0)
-            });
-
-            var close = new TextBlock
-            {
-                Text = "✕",
-                Foreground = Solid(0x80, 0x80, 0xA0),
-                FontSize = 13,
-                Padding = new Thickness(14, 0, 14, 0),
-                VerticalAlignment = VerticalAlignment.Center,
-                HorizontalAlignment = HorizontalAlignment.Right,
-                Cursor = Cursors.Hand,
-                ToolTip = "Cerrar (Esc)"
+                Background = Solid(0x0D, 0x12, 0x1D),
+                BorderBrush = Solid(0x16, 0x20, 0x34),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(12),
+                Child = body
             };
-            close.MouseLeftButtonUp += (_, _) => Close();
-            bar.Children.Add(close);
-
-            bar.MouseLeftButtonDown += (_, e) =>
-            {
-                if (e.LeftButton == MouseButtonState.Pressed && !ReferenceEquals(e.OriginalSource, close)) DragMove();
-            };
-            return bar;
         }
 
         private UIElement BuildCatalogColumn()
         {
-            var list = new StackPanel { Margin = new Thickness(12, 12, 12, 12) };
+            var list = new StackPanel { Margin = new Thickness(14, 14, 10, 14) };
             list.Children.Add(new TextBlock
             {
                 Text = $"EFECTOS · {StoreCatalog.Items.Count} DISPONIBLES",
@@ -141,6 +87,7 @@ namespace KUID.Views
             return new ScrollViewer
             {
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
                 Content = list
             };
         }
@@ -195,8 +142,8 @@ namespace KUID.Views
 
             var card = new Border
             {
-                Background = Solid(0x12, 0x12, 0x1F),
-                BorderBrush = Solid(0x1E, 0x29, 0x3B),
+                Background = Solid(0x09, 0x0E, 0x17),
+                BorderBrush = Solid(0x16, 0x22, 0x38),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(12, 10, 12, 10),
@@ -211,7 +158,7 @@ namespace KUID.Views
 
         private UIElement BuildDetailColumn()
         {
-            var column = new Grid { Margin = new Thickness(0, 12, 12, 12) };
+            var column = new Grid { Margin = new Thickness(4, 14, 14, 14) };
             column.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             column.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
@@ -221,7 +168,7 @@ namespace KUID.Views
             var preview = new Border
             {
                 Background = previewBg,
-                BorderBrush = Solid(0x1E, 0x29, 0x3B),
+                BorderBrush = Solid(0x16, 0x22, 0x38),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(10),
                 ClipToBounds = true,
@@ -242,7 +189,7 @@ namespace KUID.Views
             _tbHint.Foreground = Solid(0x64, 0x74, 0x8B);
             _tbHint.FontSize = 10.5;
             _tbHint.TextWrapping = TextWrapping.Wrap;
-            _tbHint.Margin = new Thickness(0, 8, 0, 0);
+            _tbHint.Margin = new Thickness(0, 6, 0, 0);
 
             _btnActionText.Foreground = Brushes.White;
             _btnActionText.FontSize = 12;
@@ -252,15 +199,15 @@ namespace KUID.Views
             _btnAction.CornerRadius = new CornerRadius(8);
             _btnAction.Padding = new Thickness(22, 9, 22, 9);
             _btnAction.HorizontalAlignment = HorizontalAlignment.Left;
-            _btnAction.Margin = new Thickness(0, 12, 0, 0);
+            _btnAction.Margin = new Thickness(0, 10, 0, 0);
             _btnAction.Cursor = Cursors.Hand;
             _btnAction.MouseLeftButtonUp += Action_Click;
 
             _tbStatus.FontSize = 11;
             _tbStatus.TextWrapping = TextWrapping.Wrap;
-            _tbStatus.Margin = new Thickness(0, 8, 0, 0);
+            _tbStatus.Margin = new Thickness(0, 6, 0, 0);
 
-            var info = new StackPanel { Margin = new Thickness(2, 14, 2, 0) };
+            var info = new StackPanel { Margin = new Thickness(2, 12, 2, 0) };
             info.Children.Add(_tbName);
             info.Children.Add(_tbDesc);
             info.Children.Add(_tbHint);
@@ -278,7 +225,7 @@ namespace KUID.Views
             _selected = item;
             _tbName.Text = item.Name;
             _tbDesc.Text = item.Description;
-            _tbHint.Text = "Al instalarlo aparece en Animaciones como «📦  " +
+            _tbHint.Text = "Al instalarlo aparece en Tema y Colores → Animaciones como «📦  " +
                            System.IO.Path.GetFileNameWithoutExtension(StoreCatalog.FileNameFor(item)) + "».";
             SetStatus(string.Empty, false);
             StartPreview(item);
@@ -311,8 +258,8 @@ namespace KUID.Views
                 bool installed = StoreCatalog.IsInstalled(item, _modsFolder);
                 bool selected = _selected != null && _selected.Id == item.Id;
                 _badges[item.Id].Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
-                _cards[item.Id].BorderBrush = selected ? Solid(0x38, 0xBD, 0xF8) : Solid(0x1E, 0x29, 0x3B);
-                _cards[item.Id].Background = selected ? Solid(0x16, 0x1E, 0x33) : Solid(0x12, 0x12, 0x1F);
+                _cards[item.Id].BorderBrush = selected ? Solid(0x38, 0xBD, 0xF8) : Solid(0x16, 0x22, 0x38);
+                _cards[item.Id].Background = selected ? Solid(0x12, 0x1B, 0x2E) : Solid(0x09, 0x0E, 0x17);
             }
 
             if (_selected == null) return;
