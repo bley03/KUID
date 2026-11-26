@@ -96,6 +96,8 @@ namespace KUID.Views
         {
             _autoRollCollapseTimer?.Stop();
             _isAnimatingCollapse = false;
+            _collapseToken = null;   // invalida el callback de un colapso en curso: si no, al terminar dejaba el contenido oculto con el panel abierto (panel «en blanco»)
+            var expandToken = _expandToken = new object();
 
             // Releases any WPF animation hold on Height
             BeginAnimation(HeightProperty, null);
@@ -125,6 +127,7 @@ namespace KUID.Views
                 };
                 a.Completed += (_, _) =>
                 {
+                    if (!ReferenceEquals(expandToken, _expandToken) || _isCollapsed) return;   // un colapso posterior ya tomó el control
                     _isAnimating = false;
                     BeginAnimation(HeightProperty, null);
                     Height = targetHeight;
@@ -148,11 +151,13 @@ namespace KUID.Views
 
         // Token used to cancel stale CollapseContent Completed callbacks
         private object? _collapseToken;
+        private object? _expandToken;
 
         private void CollapseContent(bool animate)
         {
             _autoRollCollapseTimer?.Stop();
             _isAnimating = false;
+            _expandToken = null;   // invalida el callback de una expansión en curso
 
             // Guard: NEVER overwrite _expandedHeight here!
             // _expandedHeight represents the configured expanded height and must remain intact.
@@ -175,14 +180,15 @@ namespace KUID.Views
                 };
                 a.Completed += (_, _) =>
                 {
+                    // Si entretanto se expandió (el ratón volvió a entrar), este callback ya no vale.
+                    if (!ReferenceEquals(token, _collapseToken) || !_isCollapsed) return;
+
                     _isAnimatingCollapse = false;
                     BeginAnimation(HeightProperty, null);
                     MinHeight = 0;
                     Height = TitleBarHeight;
                     MinHeight = TitleBarHeight;
-
-                    if (ReferenceEquals(token, _collapseToken))
-                        ContentBorder.Visibility = Visibility.Collapsed;
+                    ContentBorder.Visibility = Visibility.Collapsed;
                 };
                 BeginAnimation(HeightProperty, a);
             }

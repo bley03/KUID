@@ -26,6 +26,7 @@ namespace KUID.Views
             TbGamingIgnored.LostFocus   += TbGamingLists_LostFocus;
             CbInheritStyle.Click   += CbInheritStyle_Click;
             Closed += (_, _) => MemoryTrimmer.TrimSoon();
+            InitPerfLiveRefresh();
         }
 
         // ── Handlers del nuevo diseño (con la lógica original de siempre) ─────
@@ -237,6 +238,7 @@ namespace KUID.Views
             // Tema animado: el que tenga el combo de efecto.
             string anim = (CbAnimTheme.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "none";
             foreach (var b in _animCards) SetCardSelected(b, (string)b.Tag == anim);
+            UpdateHero();
         }
 
         // ── Buscador (Ctrl+K): salta a la sección que coincide ─────────────────

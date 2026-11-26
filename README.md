@@ -70,6 +70,8 @@ KUID/
 │   ├── GlobalSettingsWindow.Preview.cs      ← Vista previa en tiempo real de los paneles
 │   ├── RenameDialog.*              ← Dialog para renombrar (reemplaza VB InputBox)
 │   └── SearchDialog.*              ← Buscar accesos directos en todos los fences
+├── installer/KUID.iss        ← Instalador (Inno Setup 6)
+├── tools/publicar.ps1        ← Genera instalador + update.json para las actualizaciones
 └── KUID.Tests/               ← Pruebas xUnit (proyecto aparte, no se compila con la app)
 ```
 
@@ -677,3 +679,33 @@ de los botones). El cuadro de edición ya no recorta el texto con letra grande y
 **Barra de desplazamiento.** Nueva opción *Mostrar la barra de desplazamiento* (*Configuración global*, junto a la barra de acento).
 Por defecto está **oculta**: no se dibuja ni ocupa ancho, y la rueda del mouse sigue desplazando el contenido. Se aplica a los paneles y a los
 grupos de pestañas (en estos, al cambiar de pestaña).
+
+---
+
+## Actualizaciones automáticas
+
+**Cómo funciona (ya está en el código):** cada 24 horas (si `AutoCheckUpdates` está activo y el perfil de rendimiento lo permite)
+KUID descarga `update.json` desde `UpdateService.ManifestUrl`. Si la versión es mayor que la instalada, avisa desde la bandeja; al aceptar,
+descarga el instalador con barra de progreso, **verifica su SHA-256**, lo ejecuta en silencio, se cierra y el instalador lo vuelve a abrir.
+Solo se aceptan manifiestos con `https` y un SHA-256 válido. Los datos del usuario (`%AppData%\KUID`) no se tocan.
+
+**Una sola vez, antes de la primera publicación**
+1. Instalar [Inno Setup 6](https://jrsoftware.org/isdl.php) (gratis).
+2. Poner la URL real del manifiesto en `UpdateService.ManifestUrl` (mientras contenga `USUARIO`, la comprobación se omite).
+   Esa URL queda dentro de cada versión que publiques: elígela bien y cámbiala lo menos posible.
+3. Con GitHub Releases la URL tiene la forma `https://github.com/USUARIO/REPOSITORIO/releases/latest/download/update.json`.
+
+**Publicar una versión nueva**
+```
+powershell -ExecutionPolicy Bypass -File tools\publicar.ps1 -Version 1.1.0 -Repo usuario/repositorio -Notas "Qué cambió."
+```
+(con hosting propio: `-BaseUrl https://midominio.com/kuid` en lugar de `-Repo`). El script sube la versión en `KUID.csproj`
+(única fuente: `AssemblyVersion` y `FileVersion` se derivan de `<Version>`), publica, compila el instalador y deja en `dist\` el
+instalador y `update.json`. Súbelos a tu hosting (en GitHub: un release con la etiqueta `v1.1.0` y los dos archivos adjuntos).
+
+**Notas**
+- El instalador es por usuario (`%LocalAppData%\Programs\KUID`): no pide administrador, y el inicio con Windows sigue apuntando a la misma ruta tras actualizar.
+- No cambies el `AppId` de `installer\KUID.iss`: es lo que hace que una versión nueva reemplace a la anterior.
+- Sin firma de código, Windows SmartScreen puede mostrar un aviso al ejecutar el instalador la primera vez. Se quita firmando el instalador con un certificado (de pago).
+- El instalador es autocontenido (no exige tener .NET instalado), por eso pesa ~70-100 MB. Si algún día quieres que sea pequeño, se puede pasar a dependiente del runtime.
+- Para probar sin internet: sirve `dist\` en local (`python -m http.server 8000`) y usa `http://localhost:8000/update.json` (http solo se permite hacia localhost).

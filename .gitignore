@@ -3,6 +3,7 @@ bin/
 obj/
 [Bb]uild/
 publish/
+dist/
 
 # Visual Studio / editores
 .vs/
@@ -28,3 +29,4 @@ packages/
 # Copias de seguridad manuales (con Git ya no hacen falta)
 respaldos/
 *.bak
+*.zip

@@ -11,12 +11,13 @@
     <AssemblyName>KUID</AssemblyName>
     <RootNamespace>KUID</RootNamespace>
     <Platforms>x64</Platforms>
+
+    <!-- WFO0003: el DPI PerMonitorV2 se declara en app.manifest a propósito (app WPF; el analizador de WinForms no aplica aquí). -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
     <ApplicationIcon>KUID.ico</ApplicationIcon>
 
     <!-- Metadatos de producto / versión (usados por el comprobador de actualizaciones) -->
     <Version>1.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
     <Product>KUID</Product>
     <Company>KUID</Company>
     <Copyright>© KUID</Copyright>

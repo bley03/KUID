@@ -124,6 +124,7 @@ namespace KUID.Models
     public class AppSettings
     {
         public bool     StartWithWindows     { get; set; } = false;
+        public bool     SettingsSimpleView   { get; set; } = true;   // Configuración Global: true = solo lo esencial
         public bool     EnableSnapping       { get; set; } = true;
         public double   SnapTolerance        { get; set; } = 20;
         public bool     SnapToScreenEdges    { get; set; } = true;   // NEW: snap to screen edges
@@ -220,6 +221,9 @@ namespace KUID.Models
 
         /// <summary>Opacidad del panel en reposo en modo Ghost (0–0,80). 0 = invisible del todo (ideal para pantallas OLED).</summary>
         public double GhostRestOpacity { get; set; } = 0.20;
+
+        /// <summary>Segundos con el ratón fuera antes de que el panel se atenúe/oculte en reposo (Fantasma y Barra limpia). 0 = al instante.</summary>
+        public double GhostDelaySeconds { get; set; } = 1.2;
 
         /// <summary>Animación de los iconos al pasar el ratón: Zoom (por defecto) · Lift · Pop · Tilt · None.</summary>
         public string IconHoverAnim { get; set; } = "Zoom";

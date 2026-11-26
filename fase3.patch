@@ -1,0 +1,182 @@
+--- a/Views/GlobalSettingsWindow.xaml
++++ b/Views/GlobalSettingsWindow.xaml
+@@ -489,4 +489,28 @@
+             </Setter>
+         </Style>
++        <!-- Botón-icono con estado (barra de título) -->
++        <Style x:Key="IconChip" TargetType="CheckBox">
++            <Setter Property="Foreground" Value="#7C89A5"/>
++            <Setter Property="Cursor" Value="Hand"/>
++            <Setter Property="Template">
++                <Setter.Value>
++                    <ControlTemplate TargetType="CheckBox">
++                        <Border x:Name="bd" Width="42" Height="42" CornerRadius="11" Background="#111827" BorderBrush="#243049" BorderThickness="1">
++                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
++                        </Border>
++                        <ControlTemplate.Triggers>
++                            <Trigger Property="IsMouseOver" Value="True">
++                                <Setter TargetName="bd" Property="BorderBrush" Value="#4A5A80"/>
++                            </Trigger>
++                            <Trigger Property="IsChecked" Value="True">
++                                <Setter TargetName="bd" Property="Background" Value="#263B6CF0"/>
++                                <Setter TargetName="bd" Property="BorderBrush" Value="#3B6CF0"/>
++                                <Setter Property="Foreground" Value="#FFFFFF"/>
++                            </Trigger>
++                        </ControlTemplate.Triggers>
++                    </ControlTemplate>
++                </Setter.Value>
++            </Setter>
++        </Style>
+     </Window.Resources>
+     <!-- VENTANA PRINCIPAL -->
+@@ -717,5 +741,5 @@
+                         <StackPanel x:Name="PageHome" Visibility="Visible">
+                             <TextBlock Text="INICIO" Foreground="#38BDF8" FontSize="9.5" FontWeight="Bold"/>
+-                            <TextBlock Text="¿Qué quieres hacer?" Foreground="White" FontSize="16" FontWeight="Bold" Margin="0,2,0,4"/>
++                            <TextBlock Text="¿Qué quieres hacer?" Foreground="White" FontSize="22" FontWeight="SemiBold" Margin="0,2,0,4"/>
+                             <TextBlock Text="Elige una tarea. También puedes buscar cualquier ajuste con Ctrl + K." Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                             <Border CornerRadius="14" BorderBrush="#1B2438" BorderThickness="1" Padding="16" Margin="0,0,10,14">
+@@ -1242,5 +1266,5 @@
+                         <StackPanel x:Name="PageIcons" Visibility="Collapsed">
+                             <TextBlock Text="ICONOS" Foreground="#38BDF8" FontSize="9.5" FontWeight="Bold"/>
+-                            <TextBlock Text="Tamaño, nombres y animaciones" Foreground="White" FontSize="16" FontWeight="Bold" Margin="0,2,0,14"/>
++                            <TextBlock Text="Tamaño, nombres y animaciones" Foreground="White" FontSize="22" FontWeight="SemiBold" Margin="0,2,0,14"/>
+                             <Border Background="#0D121D" CornerRadius="12" BorderBrush="#162034" BorderThickness="1" Padding="18,16" Margin="0,0,0,14">
+                                 <StackPanel>
+@@ -1263,9 +1287,11 @@
+                                     <TextBlock Text="Estilo de etiquetas de accesos directos" Foreground="White" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,2"/>
+                                     <TextBlock Text="Comportamiento de los nombres de archivos y aplicaciones" Style="{StaticResource FieldLabel}" Margin="0,0,0,10"/>
+-                                    <StackPanel Margin="0,0,0,10">
+-                                        <RadioButton x:Name="RbLabelAlways" Content="Siempre visible" Foreground="#CBD5E1" Margin="0,0,0,6" Checked="LookRb_Checked"/>
+-                                        <RadioButton x:Name="RbLabelHover" Content="Solo al pasar el ratón" Foreground="#CBD5E1" Margin="0,0,0,6" Checked="LookRb_Checked"/>
+-                                        <RadioButton x:Name="RbLabelHidden" Content="Ocultas (minimalista)" Foreground="#CBD5E1" Checked="LookRb_Checked"/>
+-                                    </StackPanel>
++                                    <Border Background="#0A0E17" BorderBrush="#1B2438" BorderThickness="1" CornerRadius="10" Padding="3" HorizontalAlignment="Left" Margin="0,0,0,10">
++                                        <StackPanel Orientation="Horizontal">
++                                            <RadioButton x:Name="RbLabelAlways" Content="Siempre visible" Style="{StaticResource SegBtn}" Checked="LookRb_Checked"/>
++                                            <RadioButton x:Name="RbLabelHover" Content="Solo al pasar el ratón" Style="{StaticResource SegBtn}" Checked="LookRb_Checked"/>
++                                            <RadioButton x:Name="RbLabelHidden" Content="Ocultas (minimalista)" Style="{StaticResource SegBtn}" Checked="LookRb_Checked"/>
++                                        </StackPanel>
++                                    </Border>
+                                 </StackPanel>
+                             </Border>
+@@ -1338,5 +1364,5 @@
+                         <StackPanel x:Name="PageFrame" Visibility="Collapsed">
+                             <TextBlock Text="MARCO Y BARRA DE TÍTULO" Foreground="#38BDF8" FontSize="9.5" FontWeight="Bold"/>
+-                            <TextBlock Text="Bordes, barra de título y skins de imagen" Foreground="White" FontSize="16" FontWeight="Bold" Margin="0,2,0,14"/>
++                            <TextBlock Text="Bordes, barra de título y skins de imagen" Foreground="White" FontSize="22" FontWeight="SemiBold" Margin="0,2,0,14"/>
+                             <Border Background="#0D121D" CornerRadius="12" BorderBrush="#162034" BorderThickness="1" Padding="18,16" Margin="0,0,0,14">
+                                 <StackPanel>
+@@ -1439,12 +1465,27 @@
+                                     <Border Height="1" Background="#141E30" Margin="0,6,0,12"/>
+                                     <TextBlock Text="Botones visibles en la barra de título" Foreground="White" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,2"/>
+-                                    <TextBlock Text="Elige qué herramientas aparecen en la cabecera de cada panel." Style="{StaticResource FieldLabel}" Margin="0,0,0,10"/>
+-                                    <StackPanel>
+-                                        <CheckBox x:Name="CbShowLockBtn" Content="🔒 Mostrar botón Candado (bloquear movimiento)" Style="{StaticResource ModernCb}" Click="CbTitleButton_Click"/>
+-                                        <CheckBox x:Name="CbShowPinBtn" Content="📌 Mostrar botón Pin (anclar siempre visible)" Style="{StaticResource ModernCb}" Click="CbTitleButton_Click"/>
+-                                        <CheckBox x:Name="CbShowCollapseBtn" Content="➖ Mostrar botón Colapsar" Style="{StaticResource ModernCb}" Click="CbTitleButton_Click"/>
+-                                        <CheckBox x:Name="CbShowSettingsBtn" Content="⚙ Mostrar botón Configuración" Style="{StaticResource ModernCb}" Click="CbTitleButton_Click"/>
+-                                        <CheckBox x:Name="CbShowDeleteBtn" Content="🗑 Mostrar botón Eliminar" Style="{StaticResource ModernCb}" Click="CbTitleButton_Click"/>
+-                                    </StackPanel>
++                                    <TextBlock Text="Toca un botón para mostrarlo u ocultarlo en la cabecera de cada panel." Style="{StaticResource FieldLabel}" Margin="0,0,0,10"/>
++                                    <WrapPanel>
++                                        <StackPanel Width="68" Margin="0,0,6,6">
++                                            <CheckBox x:Name="CbShowLockBtn" Style="{StaticResource IconChip}" ToolTip="Bloquea el movimiento del panel" Click="CbTitleButton_Click" HorizontalAlignment="Center"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M5 11 H19 V21 H5 Z M8 11 V8 A4 4 0 0 1 16 8 V11" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=CheckBox}}" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Canvas></Viewbox></CheckBox>
++                                            <TextBlock Text="Candado" Foreground="#94A3B8" FontSize="10.5" HorizontalAlignment="Center" Margin="0,5,0,0"/>
++                                        </StackPanel>
++                                        <StackPanel Width="68" Margin="0,0,6,6">
++                                            <CheckBox x:Name="CbShowPinBtn" Style="{StaticResource IconChip}" ToolTip="Ancla el panel siempre visible" Click="CbTitleButton_Click" HorizontalAlignment="Center"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M12 17 V22 M8 3 H16 L15 10 L18 13 H6 L9 10 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=CheckBox}}" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Canvas></Viewbox></CheckBox>
++                                            <TextBlock Text="Pin" Foreground="#94A3B8" FontSize="10.5" HorizontalAlignment="Center" Margin="0,5,0,0"/>
++                                        </StackPanel>
++                                        <StackPanel Width="68" Margin="0,0,6,6">
++                                            <CheckBox x:Name="CbShowCollapseBtn" Style="{StaticResource IconChip}" ToolTip="Pliega el panel a su barra" Click="CbTitleButton_Click" HorizontalAlignment="Center"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M5 12 H19" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=CheckBox}}" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Canvas></Viewbox></CheckBox>
++                                            <TextBlock Text="Colapsar" Foreground="#94A3B8" FontSize="10.5" HorizontalAlignment="Center" Margin="0,5,0,0"/>
++                                        </StackPanel>
++                                        <StackPanel Width="68" Margin="0,0,6,6">
++                                            <CheckBox x:Name="CbShowSettingsBtn" Style="{StaticResource IconChip}" ToolTip="Abre la configuración del panel" Click="CbTitleButton_Click" HorizontalAlignment="Center"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M9 12 A3 3 0 1 1 15 12 A3 3 0 1 1 9 12 Z M12 2 V5 M12 19 V22 M2 12 H5 M19 12 H22 M5 5 L7 7 M17 17 L19 19 M19 5 L17 7 M7 17 L5 19" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=CheckBox}}" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Canvas></Viewbox></CheckBox>
++                                            <TextBlock Text="Ajustes" Foreground="#94A3B8" FontSize="10.5" HorizontalAlignment="Center" Margin="0,5,0,0"/>
++                                        </StackPanel>
++                                        <StackPanel Width="68" Margin="0,0,6,6">
++                                            <CheckBox x:Name="CbShowDeleteBtn" Style="{StaticResource IconChip}" ToolTip="Elimina el panel" Click="CbTitleButton_Click" HorizontalAlignment="Center"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M4 7 H20 M10 7 V4 H14 V7 M6 7 L7 21 H17 L18 7 M10 11 V17 M14 11 V17" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=CheckBox}}" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Canvas></Viewbox></CheckBox>
++                                            <TextBlock Text="Eliminar" Foreground="#94A3B8" FontSize="10.5" HorizontalAlignment="Center" Margin="0,5,0,0"/>
++                                        </StackPanel>
++                                    </WrapPanel>
+                                     <Border Height="1" Background="#141E30" Margin="0,6,0,12"/>
+                                     <CheckBox x:Name="CbAutoHideTitleButtons" Content="Ocultar los botones de la barra de título hasta pasar el ratón" Style="{StaticResource ModernCb}" FontWeight="SemiBold" Click="CbAutoHideTitleButtons_Click"/>
+@@ -1463,4 +1504,6 @@
+                                     </WrapPanel>
+                                     <TextBlock x:Name="TbSkinName" Text="Sin skin" Foreground="#94A3B8" FontSize="11" Margin="0,-6,0,12"/>
++                                    <Expander Header="Opciones avanzadas del skin" Style="{StaticResource AdvancedExpander}" Margin="0,4,0,0">
++                                        <StackPanel Margin="0,6,0,0">
+                                     <Grid Margin="0,0,0,12">
+                                         <Grid.ColumnDefinitions>
+@@ -1522,4 +1565,6 @@
+                                         </ComboBox>
+                                     </Grid>
++                                        </StackPanel>
++                                    </Expander>
+                                 </StackPanel>
+                             </Border>
+@@ -1527,5 +1572,5 @@
+                         <StackPanel x:Name="PageBehavior" Visibility="Collapsed">
+                             <TextBlock Text="COMPORTAMIENTO" Foreground="#38BDF8" FontSize="9.5" FontWeight="Bold"/>
+-                            <TextBlock Text="Cómo se comportan tus paneles" Foreground="White" FontSize="16" FontWeight="Bold" Margin="0,2,0,14"/>
++                            <TextBlock Text="Cómo se comportan tus paneles" Foreground="White" FontSize="22" FontWeight="SemiBold" Margin="0,2,0,14"/>
+                             <Border Background="#0D121D" CornerRadius="12" BorderBrush="#162034" BorderThickness="1" Padding="18,16" Margin="0,0,0,14">
+                                 <StackPanel>
+@@ -1607,5 +1652,5 @@
+                         <StackPanel x:Name="PagePeek" Visibility="Collapsed">
+                             <TextBlock Text="PEEK™ Y ATAJOS" Foreground="#38BDF8" FontSize="9.5" FontWeight="Bold"/>
+-                            <TextBlock Text="Ver tus paneles al instante" Foreground="White" FontSize="16" FontWeight="Bold" Margin="0,2,0,4"/>
++                            <TextBlock Text="Ver tus paneles al instante" Foreground="White" FontSize="22" FontWeight="SemiBold" Margin="0,2,0,4"/>
+                             <TextBlock Text="Un atajo de teclado trae todos tus paneles al frente, sobre cualquier ventana." Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                             <Border Background="#0D121D" CornerRadius="12" BorderBrush="#162034" BorderThickness="1" Padding="18,16" Margin="0,0,0,14">
+@@ -1633,5 +1678,5 @@
+                         <StackPanel x:Name="PageOrganize" Visibility="Collapsed">
+                             <TextBlock Text="ORGANIZACIÓN" Foreground="#38BDF8" FontSize="9.5" FontWeight="Bold"/>
+-                            <TextBlock Text="Reglas de Clasificación Automática" Foreground="White" FontSize="16" FontWeight="Bold" Margin="0,2,0,14"/>
++                            <TextBlock Text="Reglas de Clasificación Automática" Foreground="White" FontSize="22" FontWeight="SemiBold" Margin="0,2,0,14"/>
+                             <Border Background="#0D121D" CornerRadius="12" BorderBrush="#162034" BorderThickness="1" Padding="18,16" Margin="0,0,0,14">
+                                 <StackPanel>
+@@ -1686,5 +1731,5 @@
+                         <StackPanel x:Name="PageSystem" Visibility="Collapsed">
+                             <TextBlock Text="GENERAL" Foreground="#38BDF8" FontSize="9.5" FontWeight="Bold"/>
+-                            <TextBlock Text="Inicio, guía y copias automáticas" Foreground="White" FontSize="16" FontWeight="Bold" Margin="0,2,0,14"/>
++                            <TextBlock Text="Inicio, guía y copias automáticas" Foreground="White" FontSize="22" FontWeight="SemiBold" Margin="0,2,0,14"/>
+                             <Border Background="#0D121D" CornerRadius="12" BorderBrush="#162034" BorderThickness="1" Padding="18,16" Margin="0,0,0,14">
+                                 <StackPanel>
+@@ -1736,5 +1781,5 @@
+                         <StackPanel x:Name="PagePerformance" Visibility="Collapsed">
+                             <TextBlock Text="RENDIMIENTO" Foreground="#38BDF8" FontSize="9.5" FontWeight="Bold"/>
+-                            <TextBlock Text="Fluidez, ahorro y juegos" Foreground="White" FontSize="16" FontWeight="Bold" Margin="0,2,0,14"/>
++                            <TextBlock Text="Fluidez, ahorro y juegos" Foreground="White" FontSize="22" FontWeight="SemiBold" Margin="0,2,0,14"/>
+                             <Border Background="#0D121D" CornerRadius="12" BorderBrush="#162034" BorderThickness="1" Padding="18,16" Margin="0,0,0,14">
+                                 <StackPanel>
+@@ -1827,5 +1872,5 @@
+                         <StackPanel x:Name="PageStorage" Visibility="Collapsed">
+                             <TextBlock Text="DATOS Y COPIAS" Foreground="#38BDF8" FontSize="9.5" FontWeight="Bold"/>
+-                            <TextBlock Text="Dónde se guardan tus datos y tus copias de seguridad" Foreground="White" FontSize="16" FontWeight="Bold" Margin="0,2,0,14"/>
++                            <TextBlock Text="Dónde se guardan tus datos y tus copias de seguridad" Foreground="White" FontSize="22" FontWeight="SemiBold" Margin="0,2,0,14"/>
+                             <Border Background="#0D121D" CornerRadius="12" BorderBrush="#162034" BorderThickness="1" Padding="18,16" Margin="0,0,0,14">
+                                 <StackPanel>
+@@ -1848,5 +1893,5 @@
+                             </Border>
+                             <TextBlock Text="DIAGNÓSTICO" Foreground="#38BDF8" FontSize="9.5" FontWeight="Bold" Margin="0,6,0,0"/>
+-                            <TextBlock Text="Ayúdame a encontrar un problema" Foreground="White" FontSize="16" FontWeight="Bold" Margin="0,2,0,14"/>
++                            <TextBlock Text="Ayúdame a encontrar un problema" Foreground="White" FontSize="22" FontWeight="SemiBold" Margin="0,2,0,14"/>
+                             <Border Background="#0D121D" CornerRadius="12" BorderBrush="#162034" BorderThickness="1" Padding="18,16" Margin="0,0,0,14">
+                                 <StackPanel>
+@@ -1859,5 +1904,5 @@
+                         <StackPanel x:Name="PageMods" Visibility="Collapsed">
+                             <TextBlock Text="MODS Y EXTENSIONES" Foreground="#38BDF8" FontSize="9.5" FontWeight="Bold"/>
+-                            <TextBlock Text="Paquetes de Shaders y Complementos" Foreground="White" FontSize="16" FontWeight="Bold" Margin="0,2,0,14"/>
++                            <TextBlock Text="Paquetes de Shaders y Complementos" Foreground="White" FontSize="22" FontWeight="SemiBold" Margin="0,2,0,14"/>
+                             <Border Background="#0D121D" CornerRadius="12" BorderBrush="#162034" BorderThickness="1" Padding="18,16" Margin="0,0,0,14">
+                                 <StackPanel>
+@@ -1892,5 +1937,5 @@
+                         <StackPanel x:Name="PageApply" Visibility="Collapsed">
+                             <TextBlock Text="ACCIONES" Foreground="#38BDF8" FontSize="9.5" FontWeight="Bold"/>
+-                            <TextBlock Text="Propagación Global a Todos los Paneles" Foreground="White" FontSize="16" FontWeight="Bold" Margin="0,2,0,14"/>
++                            <TextBlock Text="Propagación Global a Todos los Paneles" Foreground="White" FontSize="22" FontWeight="SemiBold" Margin="0,2,0,14"/>
+                             <Border Background="#0D121D" CornerRadius="12" BorderBrush="#162034" BorderThickness="1" Padding="20,18" Margin="0,0,0,14">
+                                 <StackPanel>

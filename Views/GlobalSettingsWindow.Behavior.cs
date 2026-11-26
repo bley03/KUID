@@ -29,13 +29,27 @@ namespace KUID.Views
             UpdatePerfStatus();
         }
 
+        // La cifra de RAM se actualiza sola mientras la página de Rendimiento está a la vista.
+        private System.Windows.Threading.DispatcherTimer? _perfLiveTimer;
+
+        private void InitPerfLiveRefresh()
+        {
+            _perfLiveTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+            _perfLiveTimer.Tick += (_, _) => { if (PagePerformance.IsVisible) UpdatePerfStatus(); };
+            PagePerformance.IsVisibleChanged += (_, _) =>
+            {
+                if (PagePerformance.IsVisible) { UpdatePerfStatus(); _perfLiveTimer.Start(); }
+                else _perfLiveTimer.Stop();
+            };
+            Closed += (_, _) => { _perfLiveTimer?.Stop(); _perfLiveTimer = null; };
+        }
+
         private void UpdatePerfStatus()
         {
             TxtPerfStatus.Text = PerformanceCoordinator.Instance.DescribeStatus(_s);
 
-            // Cifras reales (antes eran texto fijo): memoria privada del proceso y capas de partículas en marcha.
-            using (var proc = System.Diagnostics.Process.GetCurrentProcess())
-                TxtPerfRam.Text = $"{proc.PrivateMemorySize64 / (1024.0 * 1024.0):0.0} MB";
+            // Cifras reales: RAM privada en uso (la misma que el Administrador de tareas) y capas de partículas en marcha.
+            TxtPerfRam.Text = $"{ProcessMemory.PrivateWorkingSetMb():0.0} MB";
 
             int running = ParticleOverlay.RunningCount, asleep = ParticleOverlay.SleepingCount;
             TxtPerfFx.Text = running <= 0 ? "Ninguna"
@@ -76,6 +90,14 @@ namespace KUID.Views
             TbGhost.Text = SliderGhost.Value < 1 ? "Invisible" : $"{SliderGhost.Value:0} %";
             foreach (var fence in FenceManager.Instance.Fences) fence.ApplyRestMode();
             AutoSaveSettings();
+        }
+
+        private void SliderGhostDelay_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (_loading || TbGhostDelay == null) return;
+            _s.GhostDelaySeconds = RestModes.ClampRestDelay(Math.Round(SliderGhostDelay.Value, 1));
+            TbGhostDelay.Text = RestModes.DelayText(_s.GhostDelaySeconds);
+            AutoSaveSettings();   // se lee cada vez que el ratón sale del panel: efecto inmediato
         }
 
         // ── Iconos: animaciones y globo de ruta ──────────────────────────────

@@ -572,7 +572,9 @@ namespace KUID.Views
 
         // ── Visibilidad en reposo: Normal / Fantasma / Barra limpia ────────────
         private System.Windows.Threading.DispatcherTimer? _restTimer;
-        private const double RestDelaySeconds = 1.2;   // tiempo con el ratón fuera antes de atenuar
+        // Tiempo con el ratón fuera antes de atenuar: configurable (Configuración → Comportamiento).
+        private static double RestDelaySeconds =>
+            RestModes.ClampRestDelay(FenceManager.Instance.Settings.GhostDelaySeconds);
 
         private static string CurrentRestMode => RestModes.Norm(FenceManager.Instance.Settings.RestMode);
 
@@ -629,7 +631,7 @@ namespace KUID.Views
         {
             if (CurrentRestMode == RestModes.Normal) return;
             StopRestTimer();
-            _restTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(RestDelaySeconds) };
+            _restTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(Math.Max(0.05, RestDelaySeconds)) };
             _restTimer.Tick += (_, _) =>
             {
                 if (IsMouseOver) { StopRestTimer(); return; }

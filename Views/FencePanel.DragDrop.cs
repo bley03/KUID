@@ -31,6 +31,36 @@ namespace KUID.Views
     public partial class FencePanel
     {
         // ── Drag & Drop ────────────────────────────────────────────────────────
+        // Un panel enrollado (Auto-Roll) solo mide lo que su barra de título: el área de contenido, que es la que
+        // acepta soltar, está oculta. Durante un arrastre WPF no emite MouseEnter, así que el panel nunca se abría
+        // y no había dónde soltar la app. Aquí, sobre cualquier parte del panel (barra incluida), se expande.
+        private void MainBorder_PreviewDragOver(object sender, DragEventArgs e)
+        {
+            if (!ShellVirtualItems.HasDroppable(e.Data)) return;
+
+            _isDragging = true;                      // mientras dure el arrastre el auto-colapso espera
+            _autoRollCollapseTimer?.Stop();
+            if (_isCollapsed) ExpandContent(animate: true);
+            if (CurrentRestMode != RestModes.Normal && !_restRevealed) RestReveal();   // modo Fantasma / barra limpia
+
+            // Sobre la barra de título no se puede soltar: que el cursor lo indique. Sobre el contenido,
+            // ContentBorder_PreviewDragOver (que se ejecuta después, sin que esto marque el evento como manejado) fija el efecto.
+            bool overContent = ContentBorder.IsVisible && ContentBorder.ActualHeight > 0 &&
+                               new Rect(0, 0, ContentBorder.ActualWidth, ContentBorder.ActualHeight)
+                                   .Contains(e.GetPosition(ContentBorder));
+            if (!overContent) e.Effects = DragDropEffects.None;
+        }
+
+        private void MainBorder_DragLeave(object sender, DragEventArgs e)
+        {
+            // DragLeave también salta al pasar entre elementos internos: solo cuenta si el cursor salió del panel.
+            if (IsCursorPhysicallyOverWindow()) return;
+
+            _isDragging = false;
+            HideInsertionLine();
+            if (Mode == FenceMode.AutoRoll && !_isPinned) ScheduleAutoRollCollapse();
+        }
+
         private void ContentBorder_PreviewDragOver(object sender, DragEventArgs e)
         {
             if (!ShellVirtualItems.HasDroppable(e.Data)) return;
@@ -153,7 +183,9 @@ namespace KUID.Views
             }
             finally
             {
-                if (Mode == FenceMode.AutoRoll && !_isPinned) CollapseContent(animate: true);
+                // El cursor sigue encima del panel tras soltar: colapsar aquí lo dejaba cerrado/en blanco
+                // (MouseEnter no se repite). Se programa el colapso y el temporizador comprueba el cursor.
+                if (Mode == FenceMode.AutoRoll && !_isPinned) ScheduleAutoRollCollapse();
             }
         }
 
@@ -401,6 +433,14 @@ namespace KUID.Views
             catch (Exception err)
             {
                 Logger.Warn("No se pudo iniciar el arrastre de un acceso.", err);
+            }
+            finally
+            {
+                // Termine donde termine el arrastre (soltado, cancelado o fuera del panel) se limpia el estado
+                // y, en Auto-Roll, el panel vuelve a enrollarse si el cursor ya no está encima.
+                _isDragging = false;
+                HideInsertionLine();
+                if (Mode == FenceMode.AutoRoll && !_isPinned) ScheduleAutoRollCollapse();
             }
         }
 

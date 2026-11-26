@@ -107,6 +107,10 @@
         </Grid.Effect>
 
     <Border x:Name="MainBorder"
+            AllowDrop="True"
+            PreviewDragEnter="MainBorder_PreviewDragOver"
+            PreviewDragOver="MainBorder_PreviewDragOver"
+            DragLeave="MainBorder_DragLeave"
             Background="#D20A0A18"
             BorderBrush="#285B9CF6"
             BorderThickness="1"

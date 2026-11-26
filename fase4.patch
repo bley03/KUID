@@ -1,0 +1,172 @@
+--- a/Views/GlobalSettingsWindow.xaml
++++ b/Views/GlobalSettingsWindow.xaml
+@@ -75,6 +75,6 @@
+                 <Setter.Value>
+                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+-                        <GradientStop Color="#4C7BFF" Offset="0"/>
+-                        <GradientStop Color="#2F5BEA" Offset="1"/>
++                        <GradientStop Color="{DynamicResource AppAccentLightColor}" Offset="0"/>
++                        <GradientStop Color="{DynamicResource AppAccentDarkColor}" Offset="1"/>
+                     </LinearGradientBrush>
+                 </Setter.Value>
+@@ -145,6 +145,6 @@
+                                 <ContentPresenter VerticalAlignment="Center"/>
+                             </Border>
+-                            <Border x:Name="bar" Width="3" Height="17" CornerRadius="2" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="-8,0,0,0" Background="#5B8CFF" Visibility="Collapsed">
+-                                <Border.Effect><DropShadowEffect BlurRadius="8" ShadowDepth="0" Color="#5B8CFF" Opacity="0.9"/></Border.Effect>
++                            <Border x:Name="bar" Width="3" Height="17" CornerRadius="2" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="-8,0,0,0" Background="{DynamicResource AppAccent}" Visibility="Collapsed">
++                                <Border.Effect><DropShadowEffect BlurRadius="8" ShadowDepth="0" Color="{DynamicResource AppAccentColor}" Opacity="0.9"/></Border.Effect>
+                             </Border>
+                         </Grid>
+@@ -158,6 +158,6 @@
+                                     <Setter.Value>
+                                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+-                                            <GradientStop Color="#335B8CFF" Offset="0"/>
+-                                            <GradientStop Color="#0F5B8CFF" Offset="1"/>
++                                            <GradientStop Color="{DynamicResource AppAccentGlowColor}" Offset="0"/>
++                                            <GradientStop Color="{DynamicResource AppAccentFadeColor}" Offset="1"/>
+                                         </LinearGradientBrush>
+                                     </Setter.Value>
+@@ -190,5 +190,5 @@
+                         <ControlTemplate.Triggers>
+                             <Trigger Property="IsChecked" Value="True">
+-                                <Setter TargetName="track" Property="Background" Value="#3B6CF0"/>
++                                <Setter TargetName="track" Property="Background" Value="{DynamicResource AppAccent}"/>
+                                 <Trigger.EnterActions>
+                                     <BeginStoryboard>
+@@ -427,5 +427,5 @@
+                                 <ContentPresenter/>
+                             </Border>
+-                            <Ellipse Width="16" Height="16" Fill="#3B6CF0" Stroke="#0A0E17" StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,2,0" Visibility="Hidden"/>
++                            <Ellipse Width="16" Height="16" Fill="{DynamicResource AppAccent}" Stroke="#0A0E17" StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,2,0" Visibility="Hidden"/>
+                         </Grid>
+                         <ControlTemplate.Triggers>
+@@ -453,5 +453,5 @@
+                                 <ContentPresenter TextElement.FontSize="11.5" TextElement.FontWeight="SemiBold" TextElement.Foreground="White" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10,0,0,8"/>
+                             </Border>
+-                            <Ellipse Width="14" Height="14" Fill="#3B6CF0" Stroke="White" StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,6,0" Visibility="Hidden"/>
++                            <Ellipse Width="14" Height="14" Fill="{DynamicResource AppAccent}" Stroke="White" StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,6,0" Visibility="Hidden"/>
+                         </Grid>
+                         <ControlTemplate.Triggers>
+@@ -504,7 +504,41 @@
+                             </Trigger>
+                             <Trigger Property="IsChecked" Value="True">
+-                                <Setter TargetName="bd" Property="Background" Value="#263B6CF0"/>
+-                                <Setter TargetName="bd" Property="BorderBrush" Value="#3B6CF0"/>
++                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource AppAccentHoverBrush}"/>
++                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AppAccent}"/>
+                                 <Setter Property="Foreground" Value="#FFFFFF"/>
++                            </Trigger>
++                        </ControlTemplate.Triggers>
++                    </ControlTemplate>
++                </Setter.Value>
++            </Setter>
++        </Style>
++        <!-- Tarjeta de perfil seleccionable (Rendimiento) -->
++        <Style x:Key="ProfileCard" TargetType="RadioButton">
++            <Setter Property="Cursor" Value="Hand"/>
++            <Setter Property="Margin" Value="0,0,0,10"/>
++            <Setter Property="Template">
++                <Setter.Value>
++                    <ControlTemplate TargetType="RadioButton">
++                        <Border x:Name="bd" Background="#0A0F1A" BorderBrush="#1B2438" BorderThickness="1" CornerRadius="12" Padding="14,12">
++                            <Grid>
++                                <Grid.ColumnDefinitions>
++                                    <ColumnDefinition Width="Auto"/>
++                                    <ColumnDefinition Width="*"/>
++                                </Grid.ColumnDefinitions>
++                                <Grid Width="18" Height="18" VerticalAlignment="Top" Margin="0,1,12,0">
++                                    <Ellipse Stroke="#3A4766" StrokeThickness="1.5"/>
++                                    <Ellipse x:Name="dot" Width="8" Height="8" Fill="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}" Visibility="Collapsed"/>
++                                </Grid>
++                                <ContentPresenter Grid.Column="1" VerticalAlignment="Center"/>
++                            </Grid>
++                        </Border>
++                        <ControlTemplate.Triggers>
++                            <Trigger Property="IsMouseOver" Value="True">
++                                <Setter TargetName="bd" Property="Background" Value="#0F1522"/>
++                            </Trigger>
++                            <Trigger Property="IsChecked" Value="True">
++                                <Setter TargetName="bd" Property="Background" Value="#10FFFFFF"/>
++                                <Setter TargetName="bd" Property="BorderBrush" Value="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}"/>
++                                <Setter TargetName="dot" Property="Visibility" Value="Visible"/>
+                             </Trigger>
+                         </ControlTemplate.Triggers>
+@@ -518,5 +552,5 @@
+         <Border.Background>
+             <RadialGradientBrush Center="0.9,0" GradientOrigin="0.9,0" RadiusX="0.7" RadiusY="0.5">
+-                <GradientStop Color="#265B8CFF" Offset="0"/>
++                <GradientStop Color="{DynamicResource AppAccentGlowColor}" Offset="0"/>
+                 <GradientStop Color="#0A0E17" Offset="1"/>
+             </RadialGradientBrush>
+@@ -549,5 +583,5 @@
+                             </LinearGradientBrush>
+                         </Border.Background>
+-                        <Border.Effect><DropShadowEffect BlurRadius="14" ShadowDepth="0" Color="#5B8CFF" Opacity="0.45"/></Border.Effect>
++                        <Border.Effect><DropShadowEffect BlurRadius="14" ShadowDepth="0" Color="{DynamicResource AppAccentColor}" Opacity="0.45"/></Border.Effect>
+                         <TextBlock Text="F" Foreground="White" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,1"/>
+                     </Border>
+@@ -746,5 +780,5 @@
+                                 <Border.Background>
+                                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+-                                        <GradientStop Color="#2E5B8CFF" Offset="0"/>
++                                        <GradientStop Color="{DynamicResource AppAccentGlowColor}" Offset="0"/>
+                                         <GradientStop Color="#0E1420" Offset="0.7"/>
+                                     </LinearGradientBrush>
+@@ -1787,5 +1821,5 @@
+                                     <TextBlock Text="Elige cómo reparte KUID los recursos de tu equipo. También se cambia desde la bandeja → 🎮 Rendimiento." Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="0,2,0,12"/>
+                                     <StackPanel>
+-                                        <RadioButton x:Name="RbPerfBalanced" Checked="RbPerf_Checked" Foreground="#CBD5E1" Margin="0,0,0,12" Cursor="Hand">
++                                        <RadioButton x:Name="RbPerfBalanced" Checked="RbPerf_Checked" Style="{StaticResource ProfileCard}" BorderBrush="{DynamicResource AppAccent}">
+                                             <RadioButton.Content>
+                                                 <StackPanel>
+@@ -1795,5 +1829,5 @@
+                                             </RadioButton.Content>
+                                         </RadioButton>
+-                                        <RadioButton x:Name="RbPerfSaver" Checked="RbPerf_Checked" Foreground="#CBD5E1" Margin="0,0,0,12" Cursor="Hand">
++                                        <RadioButton x:Name="RbPerfSaver" Checked="RbPerf_Checked" Style="{StaticResource ProfileCard}" BorderBrush="#34D399">
+                                             <RadioButton.Content>
+                                                 <StackPanel>
+@@ -1803,5 +1837,5 @@
+                                             </RadioButton.Content>
+                                         </RadioButton>
+-                                        <RadioButton x:Name="RbPerfGaming" Checked="RbPerf_Checked" Foreground="#CBD5E1" Margin="0" Cursor="Hand">
++                                        <RadioButton x:Name="RbPerfGaming" Checked="RbPerf_Checked" Style="{StaticResource ProfileCard}" BorderBrush="#FBBF24">
+                                             <RadioButton.Content>
+                                                 <StackPanel>
+--- a/Services/AccentColorService.cs
++++ b/Services/AccentColorService.cs
+@@ -78,5 +78,16 @@
+             app.Resources["AppAccentBorderBrush"] = Freeze(new SolidColorBrush(WithAlpha(accent, 0x3A)));
+             app.Resources["AppAccentSelectionBrush"] = Freeze(new SolidColorBrush(WithAlpha(accent, 0x40)));
++
++            // Colores (no pinceles) para degradados y sombras de la ventana de configuración.
++            app.Resources["AppAccentColor"]      = accent;
++            app.Resources["AppAccentLightColor"] = Mix(accent, 255, 0.18);
++            app.Resources["AppAccentDarkColor"]  = Mix(accent, 0, 0.25);
++            app.Resources["AppAccentGlowColor"]  = WithAlpha(accent, 0x2E);
++            app.Resources["AppAccentFadeColor"]  = WithAlpha(accent, 0x08);
+         }
++
++        // Mezcla el color con blanco (255) o negro (0) en la proporción t.
++        private static Color Mix(Color c, byte target, double t) => Color.FromRgb(
++            (byte)(c.R + (target - c.R) * t), (byte)(c.G + (target - c.G) * t), (byte)(c.B + (target - c.B) * t));
+ 
+         private static Color WithAlpha(Color c, byte alpha) => Color.FromArgb(alpha, c.R, c.G, c.B);
+--- a/App.xaml
++++ b/App.xaml
+@@ -9,4 +9,14 @@
+         <!-- KUID — Tema global (Fluent 2 / Windows 11). El acento se recalcula
+              en tiempo de ejecución (Services/AccentColorService.cs). -->
++
++        <Color x:Key="AppAccentColor">#5B9CF6</Color>
++
++        <Color x:Key="AppAccentLightColor">#7CB0F8</Color>
++
++        <Color x:Key="AppAccentDarkColor">#4575B8</Color>
++
++        <Color x:Key="AppAccentGlowColor">#2E5B9CF6</Color>
++
++        <Color x:Key="AppAccentFadeColor">#085B9CF6</Color>
+ 
+         <SolidColorBrush x:Key="AppAccent"               Color="#5B9CF6"/>

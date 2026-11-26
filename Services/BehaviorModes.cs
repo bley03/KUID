@@ -13,6 +13,10 @@ namespace KUID.Services
         public const double MaxGhostOpacity     = 0.80;
         public const double DefaultGhostOpacity = 0.20;
 
+        public const double MinRestDelay     = 0.0;    // al instante
+        public const double MaxRestDelay     = 10.0;
+        public const double DefaultRestDelay = 1.2;    // el valor fijo de siempre
+
         /// <summary>Por debajo de este valor la ventana en capas casi no tiene alfa y puede dejar pasar el ratón: hay que vigilar el cursor desde fuera para reaparecer.</summary>
         public const double HitTestFloor = 0.05;
 
@@ -28,6 +32,15 @@ namespace KUID.Services
             "cleantitle" => CleanTitle,
             _            => Normal
         };
+
+        /// <summary>Espera (s) con el ratón fuera antes de atenuar el panel; valores no válidos vuelven al valor por defecto.</summary>
+        public static double ClampRestDelay(double value) =>
+            double.IsNaN(value) || double.IsInfinity(value)
+                ? DefaultRestDelay
+                : Math.Clamp(value, MinRestDelay, MaxRestDelay);
+
+        public static string DelayText(double seconds) =>
+            seconds < 0.05 ? "Al instante" : seconds.ToString("0.0", System.Globalization.CultureInfo.CurrentCulture) + " s";
 
         public static double ClampGhost(double value) =>
             double.IsNaN(value) || double.IsInfinity(value)

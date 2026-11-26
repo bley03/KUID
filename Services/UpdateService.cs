@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -44,8 +45,22 @@ namespace KUID.Services
     /// </summary>
     public static class UpdateService
     {
-        // TODO: reemplazar por el endpoint real antes de publicar la app.
-        public const string ManifestUrl = "https://updates.kuid-app.com/update.json";
+        // PENDIENTE: poner aquí la URL real del manifiesto (update.json) antes de publicar. Ejemplo con GitHub Releases:
+        //   https://github.com/USUARIO/REPOSITORIO/releases/latest/download/update.json
+        // Mientras contenga "USUARIO", la comprobación se omite sin tocar la red.
+        // OJO: esta URL queda dentro de cada versión publicada; cámbiala lo menos posible.
+        public const string ManifestUrl = "https://github.com/bley03/KUID/releases/latest/download/update.json";
+
+        private static bool IsConfigured => !ManifestUrl.Contains("USUARIO", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>Solo https (o http a localhost, para probar): evita que alguien en la red cambie el instalador.</summary>
+        internal static bool IsSafeUrl(string? url) =>
+            Uri.TryCreate(url, UriKind.Absolute, out Uri? u) &&
+            (u.Scheme == Uri.UriSchemeHttps || (u.Scheme == Uri.UriSchemeHttp && u.IsLoopback));
+
+        private static bool IsValidSha256(string? s) =>
+            !string.IsNullOrWhiteSpace(s) && s.Replace("-", "").Length == 64 &&
+            s.Replace("-", "").All(Uri.IsHexDigit);
 
         private static readonly HttpClient _http = new HttpClient
         {
@@ -60,12 +75,25 @@ namespace KUID.Services
         {
             try
             {
+                if (!IsConfigured)
+                {
+                    Logger.Info("Actualizaciones: ManifestUrl sin configurar; se omite la comprobación.");
+                    return null;
+                }
+
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
                 string json = await _http.GetStringAsync(ManifestUrl, cts.Token).ConfigureAwait(false);
 
                 UpdateManifest? manifest = JsonConvert.DeserializeObject<UpdateManifest>(json);
                 if (manifest == null || string.IsNullOrWhiteSpace(manifest.DownloadUrl))
                     return null;
+
+                // Sin https o sin un SHA-256 válido no se ofrece la actualización: el instalador se ejecuta en el equipo del usuario.
+                if (!IsSafeUrl(manifest.DownloadUrl) || !IsValidSha256(manifest.Sha256))
+                {
+                    Logger.Info("Actualizaciones: el manifiesto no es seguro (falta https o SHA-256 válido); se ignora.");
+                    return null;
+                }
 
                 if (!Version.TryParse(manifest.Version, out Version? remoteVersion) || remoteVersion == null)
                     return null;
@@ -82,6 +110,9 @@ namespace KUID.Services
         /// <summary>Descarga el instalador a una carpeta temporal y verifica su checksum si el manifiesto lo incluye.</summary>
         public static async Task<string> DownloadAsync(UpdateManifest manifest, IProgress<double>? progress, CancellationToken ct)
         {
+            if (!IsSafeUrl(manifest.DownloadUrl) || !IsValidSha256(manifest.Sha256))
+                throw new InvalidOperationException("La actualización no cumple los requisitos de seguridad (https y SHA-256).");
+
             string tempDir = Path.Combine(Path.GetTempPath(), "KUID_Update");
             Directory.CreateDirectory(tempDir);
 
@@ -118,7 +149,7 @@ namespace KUID.Services
                 }
             }
 
-            if (!string.IsNullOrWhiteSpace(manifest.Sha256) && !VerifyChecksum(destination, manifest.Sha256))
+            if (!VerifyChecksum(destination, manifest.Sha256))
             {
                 try { File.Delete(destination); } catch (System.Exception err) { Logger.Debug("No se pudo borrar la descarga incompleta", err); }
                 throw new InvalidOperationException("La verificación del archivo descargado falló (el SHA-256 no coincide).");
@@ -155,7 +186,7 @@ namespace KUID.Services
                     UseShellExecute = true,
                     Arguments = installerPath.EndsWith(".msi", StringComparison.OrdinalIgnoreCase)
                         ? string.Empty
-                        : "/SILENT /CLOSEAPPLICATIONS"
+                        : "/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS"
                 };
                 Process.Start(psi);
             }

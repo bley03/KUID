@@ -77,7 +77,18 @@ namespace KUID.Services
             app.Resources["AppAccentPressedBrush"] = Freeze(new SolidColorBrush(WithAlpha(accent, 0x3A)));
             app.Resources["AppAccentBorderBrush"] = Freeze(new SolidColorBrush(WithAlpha(accent, 0x3A)));
             app.Resources["AppAccentSelectionBrush"] = Freeze(new SolidColorBrush(WithAlpha(accent, 0x40)));
+
+            // Colores (no pinceles) para degradados y sombras de la ventana de configuración.
+            app.Resources["AppAccentColor"]      = accent;
+            app.Resources["AppAccentLightColor"] = Mix(accent, 255, 0.18);
+            app.Resources["AppAccentDarkColor"]  = Mix(accent, 0, 0.25);
+            app.Resources["AppAccentGlowColor"]  = WithAlpha(accent, 0x2E);
+            app.Resources["AppAccentFadeColor"]  = WithAlpha(accent, 0x08);
         }
+
+        // Mezcla el color con blanco (255) o negro (0) en la proporción t.
+        private static Color Mix(Color c, byte target, double t) => Color.FromRgb(
+            (byte)(c.R + (target - c.R) * t), (byte)(c.G + (target - c.G) * t), (byte)(c.B + (target - c.B) * t));
 
         private static Color WithAlpha(Color c, byte alpha) => Color.FromArgb(alpha, c.R, c.G, c.B);
 

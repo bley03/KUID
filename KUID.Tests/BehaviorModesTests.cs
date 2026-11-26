@@ -17,6 +17,17 @@ namespace KUID.Tests
             Assert.Equal(expected, RestModes.Norm(input));
 
         [Fact]
+        public void Rest_delay_is_clamped_and_invalid_values_fall_back_to_the_default()
+        {
+            Assert.Equal(0.0, RestModes.ClampRestDelay(0.0));             // 0 = al instante
+            Assert.Equal(0.0, RestModes.ClampRestDelay(-5));
+            Assert.Equal(RestModes.MaxRestDelay, RestModes.ClampRestDelay(99));
+            Assert.Equal(3.5, RestModes.ClampRestDelay(3.5));
+            Assert.Equal(RestModes.DefaultRestDelay, RestModes.ClampRestDelay(double.NaN));
+            Assert.Equal(1.2, RestModes.DefaultRestDelay);                // el valor fijo de antes
+        }
+
+        [Fact]
         public void Ghost_opacity_is_clamped_between_invisible_and_the_maximum()
         {
             Assert.Equal(0.0, RestModes.ClampGhost(0.0));                 // 0 = invisible permitido

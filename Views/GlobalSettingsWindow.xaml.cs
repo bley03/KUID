@@ -54,6 +54,7 @@ namespace KUID.Views
             LoadSkinControls();
             WireLegacyHandlers();
             _loading = false;
+            InitializeViewMode();
         }
 
         // ── Draggable chrome ───────────────────────────────────────────────────
@@ -114,6 +115,8 @@ namespace KUID.Views
             SelectByTag(CbRestMode,       RestModes.Norm(_s.RestMode));
             SliderGhost.Value              = RestModes.ClampGhost(_s.GhostRestOpacity) * 100.0;
             TbGhost.Text                   = SliderGhost.Value < 1 ? "Invisible" : $"{SliderGhost.Value:0} %";
+            SliderGhostDelay.Value         = RestModes.ClampRestDelay(_s.GhostDelaySeconds);
+            TbGhostDelay.Text              = RestModes.DelayText(SliderGhostDelay.Value);
             SelectByTag(CbIconHoverAnim,  IconAnimationModes.NormHover(_s.IconHoverAnim));
             SelectByTag(CbIconLaunchAnim, IconAnimationModes.NormLaunch(_s.IconLaunchAnim));
             SelectByTag(CbIconTooltip,    IconTooltipModes.Resolve(_s.IconTooltipMode, _s.ShowPathTooltip));

@@ -9,6 +9,16 @@
         <!-- KUID — Tema global (Fluent 2 / Windows 11). El acento se recalcula
              en tiempo de ejecución (Services/AccentColorService.cs). -->
 
+        <Color x:Key="AppAccentColor">#5B9CF6</Color>
+
+        <Color x:Key="AppAccentLightColor">#7CB0F8</Color>
+
+        <Color x:Key="AppAccentDarkColor">#4575B8</Color>
+
+        <Color x:Key="AppAccentGlowColor">#2E5B9CF6</Color>
+
+        <Color x:Key="AppAccentFadeColor">#085B9CF6</Color>
+
         <SolidColorBrush x:Key="AppAccent"               Color="#5B9CF6"/>
         <SolidColorBrush x:Key="AppAccentSubtleBrush"    Color="#1A5B9CF6"/>
         <SolidColorBrush x:Key="AppAccentHoverBrush"     Color="#285B9CF6"/>
