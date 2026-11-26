@@ -206,7 +206,7 @@
                                        Cursor="Hand"
                                        ToolTip="Doble clic para renombrar"
                                        TextTrimming="CharacterEllipsis"
-                                       FontFamily="Segoe UI"/>
+                                       FontFamily="Bahnschrift, Segoe UI"/>
 
                             <TextBox x:Name="TitleEdit"
                                      Foreground="White"
@@ -224,7 +224,7 @@
                                      HorizontalAlignment="Stretch"
                                      LostFocus="TitleEdit_LostFocus"
                                      KeyDown="TitleEdit_KeyDown"
-                                     FontFamily="Segoe UI"/>
+                                     FontFamily="Bahnschrift, Segoe UI"/>
                         </Grid>
 
                         <!-- Botones -->
