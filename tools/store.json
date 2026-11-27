@@ -1,0 +1,158 @@
+{
+  "schema": 1,
+  "items": [
+    {
+      "id": "lluvia_dorada",
+      "name": "Lluvia dorada",
+      "description": "Lluvia fina con destellos dorados.",
+      "price": 0,
+      "type": "rain",
+      "color": "#FFC94D",
+      "speed": 1.1,
+      "density": 1.2,
+      "isNew": true
+    },
+    {
+      "id": "nieve_rosa",
+      "name": "Nieve rosa",
+      "description": "Copos suaves de tono rosado.",
+      "price": 0,
+      "type": "snow",
+      "color": "#FFC2E0",
+      "speed": 0.8,
+      "density": 1.1,
+      "isNew": true
+    },
+    {
+      "id": "brasas_verdes",
+      "name": "Brasas verdes",
+      "description": "Brasas flotantes de fuego esmeralda.",
+      "price": 0,
+      "type": "embers",
+      "color": "#4DFF9A",
+      "speed": 1.0,
+      "density": 1.0,
+      "isNew": true
+    },
+    {
+      "id": "aurora_rosa",
+      "name": "Aurora rosa",
+      "description": "Cortinas de aurora en tonos rosados.",
+      "price": 0,
+      "type": "aurora",
+      "color": "#FF6EC7",
+      "speed": 0.8,
+      "density": 1.0
+    },
+    {
+      "id": "aurora_violeta",
+      "name": "Aurora violeta",
+      "description": "Aurora boreal con matiz violeta.",
+      "price": 0,
+      "type": "aurora",
+      "color": "#A78BFA",
+      "speed": 0.9,
+      "density": 1.0
+    },
+    {
+      "id": "lluvia_matrix",
+      "name": "Lluvia Matrix",
+      "description": "Lluvia verde rápida y densa.",
+      "price": 0,
+      "type": "rain",
+      "color": "#00FF66",
+      "speed": 1.6,
+      "density": 1.3
+    },
+    {
+      "id": "lluvia_carmesi",
+      "name": "Lluvia carmesí",
+      "description": "Gotas rojas sobre el panel.",
+      "price": 0,
+      "type": "rain",
+      "color": "#FF3B5C",
+      "speed": 1.0,
+      "density": 1.0
+    },
+    {
+      "id": "nieve_azul",
+      "name": "Nieve azul",
+      "description": "Copos azul hielo, muy suaves.",
+      "price": 0,
+      "type": "snow",
+      "color": "#BFE3FF",
+      "speed": 0.7,
+      "density": 1.0
+    },
+    {
+      "id": "brasas_azules",
+      "name": "Brasas azules",
+      "description": "Brasas flotantes de fuego frío.",
+      "price": 0,
+      "type": "embers",
+      "color": "#3DA9FF",
+      "speed": 1.1,
+      "density": 1.0
+    },
+    {
+      "id": "luciernagas_doradas",
+      "name": "Luciérnagas doradas",
+      "description": "Luces cálidas que deambulan.",
+      "price": 0,
+      "type": "fireflies",
+      "color": "#FFD66B",
+      "speed": 1.0,
+      "density": 1.4
+    },
+    {
+      "id": "burbujas_menta",
+      "name": "Burbujas menta",
+      "description": "Burbujas verde agua que suben despacio.",
+      "price": 0,
+      "type": "bubbles",
+      "color": "#7DFFD9",
+      "speed": 0.9,
+      "density": 1.0
+    },
+    {
+      "id": "meteoros_cian",
+      "name": "Meteoros cian",
+      "description": "Estrellas fugaces azul eléctrico.",
+      "price": 0,
+      "type": "meteors",
+      "color": "#6FFBFF",
+      "speed": 1.4,
+      "density": 1.0
+    },
+    {
+      "id": "petalos_dorados",
+      "name": "Pétalos dorados",
+      "description": "Pétalos de otoño cayendo.",
+      "price": 0,
+      "type": "petals",
+      "color": "#FFD27A",
+      "speed": 1.0,
+      "density": 1.0
+    },
+    {
+      "id": "orbes_ambar",
+      "name": "Orbes ámbar",
+      "description": "Luces desenfocadas color ámbar.",
+      "price": 0,
+      "type": "bokeh",
+      "color": "#FFB347",
+      "speed": 0.8,
+      "density": 1.0
+    },
+    {
+      "id": "niebla_violeta",
+      "name": "Niebla violeta",
+      "description": "Niebla lenta con tinte violeta.",
+      "price": 0,
+      "type": "fog",
+      "color": "#B79CFF",
+      "speed": 0.7,
+      "density": 1.0
+    }
+  ]
+}

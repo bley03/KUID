@@ -20,7 +20,8 @@ namespace KUID.Services
         string Type,
         string Color,
         double Speed = 1.0,
-        double Density = 1.0)
+        double Density = 1.0,
+        bool IsNew = false)
     {
         public bool IsFree => Price <= 0;
 
@@ -75,6 +76,23 @@ namespace KUID.Services
 
         public static bool IsInstalled(StoreItem item, string modsFolder) =>
             IsValidId(item.Id) && File.Exists(Path.Combine(modsFolder, FileNameFor(item)));
+
+        /// <summary>
+        /// ¿Está instalado pero con contenido distinto al del catálogo actual? (el autor retocó color, velocidad…).
+        /// Instalar de nuevo lo deja al día.
+        /// </summary>
+        public static bool IsOutdated(StoreItem item, string modsFolder)
+        {
+            if (!IsInstalled(item, modsFolder)) return false;
+            try
+            {
+                string onDisk = File.ReadAllText(Path.Combine(modsFolder, FileNameFor(item)));
+                return Normalize(onDisk) != Normalize(item.ModJson);
+            }
+            catch { return false; }
+        }
+
+        private static string Normalize(string s) => s.Replace("\r\n", "\n").Trim();
 
         /// <summary>Escribe el .kuid (de forma atómica). Devuelve false y el motivo en <paramref name="error"/> si falla.</summary>
         public static bool Install(StoreItem item, string modsFolder, out string error)

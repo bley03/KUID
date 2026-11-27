@@ -2,7 +2,7 @@
 using System.IO;
 using System.Linq;
 using KUID.Services;
-using Newtonsoft.Json.Linq;
+using System.Text.Json;
 using Xunit;
 
 namespace KUID.Tests
@@ -43,11 +43,12 @@ namespace KUID.Tests
         {
             foreach (var i in StoreCatalog.Items)
             {
-                var o = JObject.Parse(i.ModJson);
-                Assert.Equal(i.Type, (string?)o["Type"]);
-                Assert.Equal(i.Color, (string?)o["Color"]);
-                Assert.Equal(i.Speed, (double)o["ParticleSpeed"]!, 3);
-                Assert.Equal(i.Density, (double)o["ParticleDensity"]!, 3);
+                using JsonDocument doc = JsonDocument.Parse(i.ModJson);
+                JsonElement o = doc.RootElement;
+                Assert.Equal(i.Type, o.GetProperty("Type").GetString());
+                Assert.Equal(i.Color, o.GetProperty("Color").GetString());
+                Assert.Equal(i.Speed, o.GetProperty("ParticleSpeed").GetDouble(), 3);
+                Assert.Equal(i.Density, o.GetProperty("ParticleDensity").GetDouble(), 3);
             }
         }
 
@@ -90,6 +91,25 @@ namespace KUID.Tests
                 Assert.NotEmpty(e2);
                 Assert.False(Directory.Exists(mods));
                 Assert.False(StoreCatalog.Uninstall(bad, mods));
+            }
+            finally { Cleanup(mods); }
+        }
+
+        [Fact]
+        public void IsOutdated_detects_changed_catalog_entry()
+        {
+            string mods = TempMods();
+            try
+            {
+                var item = StoreCatalog.Items[0];
+                Assert.False(StoreCatalog.IsOutdated(item, mods));            // no instalado
+                Assert.True(StoreCatalog.Install(item, mods, out _));
+                Assert.False(StoreCatalog.IsOutdated(item, mods));            // recién instalado: al día
+
+                var changed = item with { Color = "#123456" };                // el autor retocó el color en el catálogo
+                Assert.True(StoreCatalog.IsOutdated(changed, mods));
+                Assert.True(StoreCatalog.Install(changed, mods, out _));      // «Actualizar»
+                Assert.False(StoreCatalog.IsOutdated(changed, mods));
             }
             finally { Cleanup(mods); }
         }
