@@ -82,7 +82,7 @@ namespace KUID.Views
             {
                 _fxOverlay.Stop();
                 if (MainBorder.Child is System.Windows.Controls.Grid fxHost)
-                    fxHost.Children.Remove(_fxOverlay);
+                    fxHost.Children.Remove(_fxOverlay.Visual);
                 _fxOverlay = null;
                 UpdateGlowEffect();
             }
@@ -288,7 +288,7 @@ namespace KUID.Views
         }
 
         // ── Temas de partículas (fx-*) ─────────────────────────────────────────
-        private ParticleOverlay? _fxOverlay;
+        private IFxLayer? _fxOverlay;   // ParticleOverlay (motor antiguo) o FxOverlay (motor v2)
         private ParticleKind _fxKind;
         private string? _fxBaseColor;
         private double _fxBaseSpeed = 1.0, _fxBaseDensity = 1.0;
@@ -328,7 +328,43 @@ namespace KUID.Views
         /// <summary>Reaplica color / velocidad / densidad del panel sobre la animación en marcha (sin reiniciarla).</summary>
         public void UpdateAnimationTuning()
         {
-            _fxOverlay?.Configure(ResolveFxColor(), ResolveFxSpeed(), ResolveFxDensity(), AnimationBrightness, AnimationSize, AnimationWind, AnimationLayerColors);
+            if (_fxOverlay is ParticleOverlay particles)
+                particles.Configure(ResolveFxColor(), ResolveFxSpeed(), ResolveFxDensity(), AnimationBrightness, AnimationSize, AnimationWind, AnimationLayerColors);
+            else if (_fxOverlay is FxOverlay fx)
+                fx.ApplyTuning(ResolveFxColorOverride(), ResolveFxSpeed(), ResolveFxDensity(), AnimationBrightness, AnimationSize, AnimationWind);
+        }
+
+        /// <summary>Pone en marcha un efecto del motor v2 (mod .kuid con «engine»: 2).</summary>
+        private void StartFxTheme(FxDefinition definition)
+        {
+            if (MainBorder.Child is not System.Windows.Controls.Grid host)
+            {
+                Logger.Warn("Efecto v2: el panel no tiene el contenedor esperado.");
+                return;
+            }
+
+            _fxBaseColor   = null;   // un efecto v2 trae sus propios colores; solo el color del panel los sustituye
+            _fxBaseSpeed   = 1.0;
+            _fxBaseDensity = 1.0;
+
+            FxThrottle.ApplyFpsCap(FenceManager.Instance.Settings.AnimationFpsCap);
+            var overlay = new FxOverlay(definition) { IsHitTestVisible = false };
+            overlay.ApplyTuning(ResolveFxColorOverride(), ResolveFxSpeed(), ResolveFxDensity(), AnimationBrightness, AnimationSize, AnimationWind);
+            overlay.SetEnergySaver(FenceManager.Instance.Settings.AnimationIdleSleep);
+            overlay.Suspend(_restInvisible);   // si el panel está invisible (Fantasma al 0 %), nace en pausa
+            if (definition.Behind) host.Children.Insert(0, overlay);
+            else host.Children.Add(overlay);
+            _fxOverlay = overlay;
+            UpdateGlowEffect();   // sin brillo exterior mientras haya efectos
+            Logger.Info($"Animación: efecto v2 «{definition.Name}» iniciado (tema «{AnimationTheme}»).");
+        }
+
+        // Color que el usuario fuerza sobre un efecto v2 (null = respetar los colores del efecto).
+        private System.Windows.Media.Color? ResolveFxColorOverride()
+        {
+            string hex = AnimationThemes.NormalizeColor(AnimationColor);
+            if (hex.Length == 0) return null;
+            return (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
         }
 
         // Prioridad del color: el del panel → el del tema/mod → el predeterminado del tipo.
@@ -350,6 +386,20 @@ namespace KUID.Views
             try
             {
                 var json = System.IO.File.ReadAllText(filePath);
+
+                // Efecto del motor v2 («engine»: 2): se valida y se dibuja con FxOverlay.
+                if (FxParser.IsEngineV2(json))
+                {
+                    if (FxParser.TryParse(json, out FxDefinition fxDefinition, out int skippedLayers, out string fxError))
+                    {
+                        if (skippedLayers > 0)
+                            Logger.Warn($"Efecto v2 «{System.IO.Path.GetFileName(filePath)}»: {skippedLayers} capa(s) omitida(s) por no ser válidas.");
+                        StartFxTheme(fxDefinition);
+                    }
+                    else Logger.Warn($"Efecto v2 «{System.IO.Path.GetFileName(filePath)}» no válido: {fxError}");
+                    return;
+                }
+
                 var mod  = Newtonsoft.Json.JsonConvert.DeserializeObject<KuidMod>(json);
                 if (mod == null) return;
 

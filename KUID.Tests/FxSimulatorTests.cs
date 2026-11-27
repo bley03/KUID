@@ -158,6 +158,22 @@ namespace KUID.Tests
         }
 
         [Fact]
+        public void Wind_bias_pushes_particles_sideways_and_is_clamped()
+        {
+            string json = @"{ ""engine"": 2, ""layers"": [ { ""type"": ""particles"", ""max"": 40, ""rate"": 60, ""life"": [10, 10], ""speed"": 0, ""alphaOverLife"": [1, 1] } ] }";
+            var calm = Sim(json, 4); var windy = Sim(json, 4);
+            windy.WindBias = 1;
+            Run(calm, 1.5); Run(windy, 1.5);
+            double calmX = calm.Sprites.ToArray().Average(p => p.X);
+            double windyX = windy.Sprites.ToArray().Average(p => p.X);
+            Assert.True(windyX > calmX + 40, $"calma {calmX:0} viento {windyX:0}");
+
+            windy.WindBias = 99; Assert.Equal(1.0, windy.WindBias, 3);
+            windy.WindBias = -99; Assert.Equal(-1.0, windy.WindBias, 3);
+            windy.WindBias = double.NaN; Assert.Equal(0.0, windy.WindBias, 3);
+        }
+
+        [Fact]
         public void Bolts_stop_when_density_is_zero()
         {
             var s = Sim(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""bolt"", ""interval"": 0.2 } ] }");

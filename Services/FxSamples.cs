@@ -110,6 +110,7 @@ namespace KUID.Services
         public const string Humo = @"{
   ""engine"": 2,
   ""name"": ""Humo"",
+  ""behind"": true,
   ""layers"": [
     {
       ""type"": ""particles"",

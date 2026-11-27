@@ -123,7 +123,7 @@ namespace KUID.Views
     /// Se sincroniza con el refresco de la pantalla (CompositionTarget.Rendering, ~60 fps, con tope para monitores de alta tasa),
     /// usa pinceles congelados reutilizados y se pausa sola cuando no es visible. No captura el ratón.
     /// </summary>
-    internal sealed class ParticleOverlay : FrameworkElement
+    internal sealed class ParticleOverlay : FrameworkElement, IFxLayer
     {
         private const int Levels = 12;
 
@@ -173,6 +173,11 @@ namespace KUID.Views
             Unloaded += OnUnloaded;
             IsVisibleChanged += OnVisibleChanged;
         }
+
+        UIElement IFxLayer.Visual => this;
+
+        /// <summary>La aurora es un fondo: va detrás de los iconos y el título; el resto, por encima.</summary>
+        public bool Behind => _field.Kind == ParticleKind.Aurora;
 
         /// <summary>
         /// Aplica color, velocidad, densidad, brillo (0.2–2), tamaño (0.5–2.5) y viento (-1…1).

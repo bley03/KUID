@@ -1,0 +1,412 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Media;
+using KUID.Services;
+
+namespace KUID.Views
+{
+    /// <summary>
+    /// Dibuja un efecto del motor v2 (<see cref="FxSimulator"/>) con <see cref="DrawingContext"/>. La simulación vive en
+    /// <see cref="FxSimulator"/> (pura y probada); aquí solo se dibuja y se gestiona el ciclo de vida: pausa si el panel no se
+    /// ve, está tapado o hay modo juego (<see cref="FxThrottle"/>), y «dormir» tras un rato sin uso (ahorro de energía).
+    /// Sin transformaciones ni objetos nuevos por partícula: pinceles y plumas se reutilizan (cachés acotadas).
+    /// </summary>
+    internal sealed class FxOverlay : FrameworkElement, IFxLayer
+    {
+        private const int AlphaLevels = 32;
+        private const int MaxCached = 800;
+        private const double IdleGraceSeconds = 10.0;
+        private const double FadeSeconds = 1.5;
+        private const double RecentUseSeconds = 2.0;
+
+        private readonly FxSimulator _sim;
+        private readonly Stopwatch _clock = Stopwatch.StartNew();
+        private readonly double _minFrameSeconds;
+
+        private double _lastSimTime;
+        private TimeSpan _lastRenderingTime = TimeSpan.MinValue;
+        private bool _running, _stopped, _hooked, _suspended, _asleep;
+        private bool _energySaver;
+        private double _lastPoke;
+        private double _awake = 1.0;
+
+        private double _brightness = 1.0;
+        private double _sizeScale = 1.0;
+        private FxColor? _colorOverride;
+
+        private readonly Dictionary<int, Brush> _solid = new Dictionary<int, Brush>();
+        private readonly Dictionary<int, Brush> _glow = new Dictionary<int, Brush>();
+        private readonly Dictionary<long, Pen> _pens = new Dictionary<long, Pen>();
+        private readonly Dictionary<FxBolt, Geometry> _boltShapes = new Dictionary<FxBolt, Geometry>();
+
+        public FxOverlay(FxDefinition definition, int? seed = null)
+        {
+            Definition = definition;
+            _sim = new FxSimulator(definition, seed);
+            _minFrameSeconds = definition.SuggestedFrameSeconds;
+            IsHitTestVisible = false;
+            Loaded += OnLoaded;
+            Unloaded += OnUnloaded;
+            IsVisibleChanged += OnVisibleChanged;
+        }
+
+        public FxDefinition Definition { get; }
+        UIElement IFxLayer.Visual => this;
+        public bool Behind => Definition.Behind;
+
+        /// <summary>
+        /// Ajustes del usuario sobre el efecto: color (si se indica, sustituye el de todas las partículas y rayos), velocidad,
+        /// densidad, brillo (0,2–2), tamaño (0,5–2,5) y viento (−1…1).
+        /// </summary>
+        public void ApplyTuning(Color? colorOverride, double speed, double density, double brightness, double size, double wind)
+        {
+            _sim.Speed = speed;
+            _sim.Density = density;
+            _sim.WindBias = wind;
+            _brightness = AnimationThemes.ClampBrightness(brightness);
+            _sizeScale = AnimationThemes.ClampSize(size);
+            _colorOverride = colorOverride.HasValue
+                ? new FxColor(colorOverride.Value.R, colorOverride.Value.G, colorOverride.Value.B)
+                : (FxColor?)null;
+            InvalidateVisual();
+        }
+
+        // ── Ahorro de energía y pausas (misma lógica que ParticleOverlay) ──────
+        public void SetEnergySaver(bool on)
+        {
+            if (_energySaver == on) return;
+            _energySaver = on;
+            _lastPoke = _clock.Elapsed.TotalSeconds;
+            if (!on) { _awake = 1.0; Wake(); }
+        }
+
+        public void Poke()
+        {
+            _lastPoke = _clock.Elapsed.TotalSeconds;
+            if (_asleep) Wake();
+        }
+
+        public void Suspend(bool on)
+        {
+            if (_suspended == on) return;
+            _suspended = on;
+            if (_running && !_stopped) Reevaluate();
+        }
+
+        private void Wake()
+        {
+            if (_asleep) { _asleep = false; ParticleOverlay.SleepingCount--; }
+            if (_running && !_stopped) Reevaluate();
+        }
+
+        public void Stop()
+        {
+            _stopped = true;
+            StopLoop();
+            _boltShapes.Clear();
+        }
+
+        // ── Ciclo de vida ──────────────────────────────────────────────────────
+        private void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            if (_stopped) return;
+            FxThrottle.Changed += OnThrottleChanged;
+            if (_energySaver) _lastPoke = _clock.Elapsed.TotalSeconds;
+            Reevaluate();
+        }
+
+        private void OnUnloaded(object sender, RoutedEventArgs e)
+        {
+            FxThrottle.Changed -= OnThrottleChanged;
+            StopLoop();
+        }
+
+        private void OnVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) { if (!_stopped) Reevaluate(); }
+        private void OnThrottleChanged() { if (!_stopped) Dispatcher.BeginInvoke(new Action(Reevaluate)); }
+
+        private void Reevaluate()
+        {
+            bool shouldRun = !_stopped && IsLoaded && IsVisible && !_suspended && !_asleep &&
+                             !FxThrottle.Paused && !FxThrottle.IsCovered(this);
+            if (shouldRun) StartLoop(); else StopLoop();
+        }
+
+        private void StartLoop()
+        {
+            if (_running) return;
+            _running = true;
+            ParticleOverlay.RunningCount++;
+            FxThrottle.Acquire();
+            _lastSimTime = _clock.Elapsed.TotalSeconds;
+            _lastRenderingTime = TimeSpan.MinValue;
+            if (!_hooked) { CompositionTarget.Rendering += OnFrame; _hooked = true; }
+        }
+
+        private void StopLoop()
+        {
+            if (_hooked) { CompositionTarget.Rendering -= OnFrame; _hooked = false; }
+            if (_running)
+            {
+                _running = false;
+                ParticleOverlay.RunningCount--;
+                FxThrottle.Release();
+            }
+        }
+
+        private void OnFrame(object? sender, EventArgs e)
+        {
+            // WPF puede llamar varias veces por fotograma: solo se procesa una por tiempo de render.
+            if (e is RenderingEventArgs re)
+            {
+                if (re.RenderingTime == _lastRenderingTime) return;
+                _lastRenderingTime = re.RenderingTime;
+            }
+
+            double now = _clock.Elapsed.TotalSeconds;
+            double minFrame = Math.Max(Math.Max(_minFrameSeconds, FxThrottle.MinFrameSeconds), FxThrottle.UserMinFrameSeconds);
+
+            if (_energySaver)
+            {
+                double idle = now - _lastPoke;
+                if (idle > RecentUseSeconds) minFrame = Math.Max(minFrame, 0.028);   // sin uso reciente: 30 fps como mucho
+                if (idle > IdleGraceSeconds)
+                {
+                    _awake = Math.Max(0.0, 1.0 - (idle - IdleGraceSeconds) / FadeSeconds);   // se desvanece…
+                    if (_awake <= 0.0)                                                       // …y se duerme del todo
+                    {
+                        _asleep = true;
+                        ParticleOverlay.SleepingCount++;
+                        InvalidateVisual();
+                        Reevaluate();
+                        return;
+                    }
+                }
+                else _awake = 1.0;
+            }
+
+            double dt = now - _lastSimTime;
+            if (dt < minFrame) return;
+            _lastSimTime = now;
+            _sim.Step(dt);
+            InvalidateVisual();
+        }
+
+        protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
+        {
+            base.OnRenderSizeChanged(sizeInfo);
+            _sim.Resize(sizeInfo.NewSize.Width, sizeInfo.NewSize.Height);
+        }
+
+        // ── Dibujado ───────────────────────────────────────────────────────────
+        protected override void OnRender(DrawingContext dc)
+        {
+            if (_awake <= 0.001 || _sim.Width < 8 || _sim.Height < 8) return;
+            if (_awake >= 0.999) { RenderCore(dc); return; }
+            dc.PushOpacity(_awake);
+            RenderCore(dc);
+            dc.Pop();
+        }
+
+        private void RenderCore(DrawingContext dc)
+        {
+            if (_solid.Count > MaxCached || _glow.Count > MaxCached || _pens.Count > MaxCached)
+            {
+                _solid.Clear(); _glow.Clear(); _pens.Clear();   // caché acotada: se rehace sola
+            }
+
+            double b = _brightness;
+            double size = _sizeScale * (b > 1.0 ? 1.0 + 0.3 * (b - 1.0) : 1.0);   // con brillo alto, los puntos crecen un poco
+
+            // 1) Destello de pantalla (rayos)
+            double flash = _sim.FlashAlpha * b;
+            if (flash > 0.01)
+            {
+                int lv = Level(flash);
+                if (lv > 0)
+                    dc.DrawRectangle(Solid(_colorOverride ?? _sim.FlashColor, lv), null, new Rect(0, 0, _sim.Width, _sim.Height));
+            }
+
+            // 2) Partículas, en el orden de las capas
+            ReadOnlySpan<FxSprite> sprites = _sim.Sprites;
+            for (int i = 0; i < sprites.Length; i++)
+            {
+                ref readonly FxSprite s = ref sprites[i];
+                int lv = Level(s.Alpha * b);
+                if (lv == 0) continue;
+                DrawSprite(dc, in s, _colorOverride ?? new FxColor(s.R, s.G, s.B), lv, s.Size * size);
+            }
+
+            // 3) Rayos
+            IReadOnlyList<FxBolt> bolts = _sim.Bolts;
+            PruneBoltShapes(bolts);
+            for (int i = 0; i < bolts.Count; i++)
+            {
+                FxBolt bolt = bolts[i];
+                double a = bolt.Alpha * Math.Min(1.0, b);
+                if (a < 0.02) continue;
+
+                Geometry shape = ShapeFor(bolt);
+                FxColor color = _colorOverride ?? bolt.Color;
+                double w = bolt.Width * _sizeScale;
+                StrokeShape(dc, shape, color, a * 0.18, w * 7);                       // halo ancho y suave
+                StrokeShape(dc, shape, color, a * 0.40, w * 2.8);                     // halo medio
+                StrokeShape(dc, shape, Lighten(color), a, w);                         // núcleo casi blanco
+            }
+        }
+
+        private void DrawSprite(DrawingContext dc, in FxSprite s, FxColor color, int level, double size)
+        {
+            var center = new Point(s.X, s.Y);
+            double dx = Math.Cos(s.Rotation), dy = Math.Sin(s.Rotation);
+
+            switch (s.Shape)
+            {
+                case FxShape.Glow:
+                {
+                    double r = Math.Max(1.0, size / 2);
+                    dc.DrawEllipse(Glow(color, level), null, center, r, r);
+                    break;
+                }
+                case FxShape.Ring:
+                {
+                    double r = Math.Max(1.0, size / 2);
+                    dc.DrawEllipse(null, PenFor(color, level, Math.Max(1.0, size * 0.12), PenLineCap.Flat), center, r, r);
+                    break;
+                }
+                case FxShape.Streak:
+                {
+                    // La cabeza está en la posición de la partícula y la estela queda detrás (según su dirección).
+                    double len = size * (s.Stretch > 0 ? s.Stretch : 2.0);
+                    var tail = new Point(s.X - dx * len, s.Y - dy * len);
+                    dc.DrawLine(PenFor(color, level, Math.Max(1.0, size), PenLineCap.Round), tail, center);
+                    break;
+                }
+                case FxShape.Square:
+                {
+                    // Una pastilla que gira: se dibuja como una línea gruesa de extremos planos (sin transformaciones).
+                    // El grosor oscila con el giro para dar la sensación de que se voltea en el aire.
+                    double flutter = 0.35 + 0.65 * Math.Abs(Math.Cos(s.Rotation * 2));
+                    double len = size * 1.6;
+                    var a = new Point(s.X - dx * len / 2, s.Y - dy * len / 2);
+                    var c = new Point(s.X + dx * len / 2, s.Y + dy * len / 2);
+                    dc.DrawLine(PenFor(color, level, Math.Max(1.0, size * 0.9 * flutter), PenLineCap.Flat), a, c);
+                    break;
+                }
+                case FxShape.Petal:
+                {
+                    double len = size * 0.9;
+                    var a = new Point(s.X - dx * len / 2, s.Y - dy * len / 2);
+                    var c = new Point(s.X + dx * len / 2, s.Y + dy * len / 2);
+                    dc.DrawLine(PenFor(color, level, Math.Max(1.0, size * 0.55), PenLineCap.Round), a, c);
+                    break;
+                }
+                case FxShape.Star:
+                {
+                    // Destello en cruz: dos líneas que se cortan en el centro.
+                    double half = size / 2;
+                    Pen pen = PenFor(color, level, Math.Max(1.0, size * 0.12), PenLineCap.Round);
+                    dc.DrawLine(pen, new Point(s.X - dx * half, s.Y - dy * half), new Point(s.X + dx * half, s.Y + dy * half));
+                    dc.DrawLine(pen, new Point(s.X + dy * half, s.Y - dx * half), new Point(s.X - dy * half, s.Y + dx * half));
+                    break;
+                }
+                default:   // Circle
+                {
+                    double r = Math.Max(0.5, size / 2);
+                    dc.DrawEllipse(Solid(color, level), null, center, r, r);
+                    break;
+                }
+            }
+        }
+
+        // ── Rayos: la forma se construye una vez por rayo y solo cambia su opacidad ──
+        private Geometry ShapeFor(FxBolt bolt)
+        {
+            if (_boltShapes.TryGetValue(bolt, out Geometry? cached)) return cached;
+
+            var geometry = new StreamGeometry();
+            using (StreamGeometryContext ctx = geometry.Open())
+            {
+                AddPolyline(ctx, bolt.Main);
+                foreach (FxPoint[] branch in bolt.Branches) AddPolyline(ctx, branch);
+            }
+            geometry.Freeze();
+            _boltShapes[bolt] = geometry;
+            return geometry;
+        }
+
+        private static void AddPolyline(StreamGeometryContext ctx, FxPoint[] points)
+        {
+            if (points.Length < 2) return;
+            ctx.BeginFigure(new Point(points[0].X, points[0].Y), false, false);
+            for (int i = 1; i < points.Length; i++) ctx.LineTo(new Point(points[i].X, points[i].Y), true, true);
+        }
+
+        private void PruneBoltShapes(IReadOnlyList<FxBolt> alive)
+        {
+            if (_boltShapes.Count == 0) return;
+            List<FxBolt>? dead = null;
+            foreach (FxBolt known in _boltShapes.Keys)
+            {
+                bool found = false;
+                for (int i = 0; i < alive.Count; i++) if (ReferenceEquals(alive[i], known)) { found = true; break; }
+                if (!found) (dead ??= new List<FxBolt>()).Add(known);
+            }
+            if (dead != null) foreach (FxBolt d in dead) _boltShapes.Remove(d);
+        }
+
+        private void StrokeShape(DrawingContext dc, Geometry shape, FxColor color, double alpha, double thickness)
+        {
+            int lv = Level(alpha);
+            if (lv == 0) return;
+            dc.DrawGeometry(null, PenFor(color, lv, thickness, PenLineCap.Round), shape);
+        }
+
+        private static FxColor Lighten(FxColor c) =>
+            new FxColor((byte)(c.R + (255 - c.R) * 6 / 10), (byte)(c.G + (255 - c.G) * 6 / 10), (byte)(c.B + (255 - c.B) * 6 / 10));
+
+        // ── Cachés de pinceles y plumas (color a 5 bits por canal, opacidad a 32 niveles) ──
+        private static int Level(double alpha) => (int)Math.Round(Math.Clamp(alpha, 0.0, 1.0) * AlphaLevels);
+
+        private static int ColorKey(FxColor c, int level) => ((c.R >> 3) << 16) | ((c.G >> 3) << 11) | ((c.B >> 3) << 6) | level;
+        private static byte Quantize(byte v) => (byte)(((v >> 3) * 255) / 31);
+        private static byte AlphaByte(int level) => (byte)Math.Round(255.0 * level / AlphaLevels);
+
+        private Brush Solid(FxColor c, int level)
+        {
+            int key = ColorKey(c, level);
+            if (_solid.TryGetValue(key, out Brush? cached)) return cached;
+            var brush = new SolidColorBrush(Color.FromArgb(AlphaByte(level), Quantize(c.R), Quantize(c.G), Quantize(c.B)));
+            brush.Freeze();
+            _solid[key] = brush;
+            return brush;
+        }
+
+        private Brush Glow(FxColor c, int level)
+        {
+            int key = ColorKey(c, level);
+            if (_glow.TryGetValue(key, out Brush? cached)) return cached;
+            byte r = Quantize(c.R), g = Quantize(c.G), bl = Quantize(c.B);
+            byte a = AlphaByte(level);
+            var brush = new RadialGradientBrush();   // centro (0,5; 0,5) y radio 0,5 por defecto: llena la elipse que se dibuja
+            brush.GradientStops.Add(new GradientStop(Color.FromArgb(a, r, g, bl), 0.0));
+            brush.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(a * 0.45), r, g, bl), 0.5));
+            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0, r, g, bl), 1.0));
+            brush.Freeze();
+            _glow[key] = brush;
+            return brush;
+        }
+
+        private Pen PenFor(FxColor c, int level, double thickness, PenLineCap cap)
+        {
+            int thick2 = (int)Math.Min(1000000, Math.Round(Math.Max(0.5, thickness) * 2));   // grosor a pasos de 0,5 px
+            long key = ((long)ColorKey(c, level) << 24) | ((long)(int)cap << 22) | (long)thick2;
+            if (_pens.TryGetValue(key, out Pen? cached)) return cached;
+            var pen = new Pen(Solid(c, level), thick2 / 2.0) { StartLineCap = cap, EndLineCap = cap, LineJoin = PenLineJoin.Round };
+            pen.Freeze();
+            _pens[key] = pen;
+            return pen;
+        }
+    }
+}

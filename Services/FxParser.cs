@@ -20,6 +20,31 @@ namespace KUID.Services
         public const int MaxColors = 5;
         public const int MaxNameLength = 40;
 
+        private static readonly JsonDocumentOptions Options = new JsonDocumentOptions
+        {
+            MaxDepth = 8,
+            AllowTrailingCommas = true,
+            CommentHandling = JsonCommentHandling.Skip
+        };
+
+        /// <summary>
+        /// ¿Es un efecto del motor v2 (tiene «engine»: 2)? Comprobación barata para que el cargador de mods decida por qué camino ir;
+        /// los mods antiguos (Type / Color / ParticleSpeed…) devuelven false.
+        /// </summary>
+        public static bool IsEngineV2(string? json)
+        {
+            if (string.IsNullOrWhiteSpace(json)) return false;
+            if (json[0] == '\uFEFF') json = json.Substring(1);
+            try
+            {
+                using JsonDocument doc = JsonDocument.Parse(json, Options);
+                if (doc.RootElement.ValueKind != JsonValueKind.Object) return false;
+                return new Obj(doc.RootElement).TryGet("engine", out JsonElement e) &&
+                       e.ValueKind == JsonValueKind.Number && e.TryGetInt32(out int v) && v == EngineVersion;
+            }
+            catch (JsonException) { return false; }
+        }
+
         public static bool TryParse(string? json, out FxDefinition definition, out int skippedLayers, out string error)
         {
             definition = new FxDefinition(string.Empty, Array.Empty<FxLayer>());
@@ -31,8 +56,7 @@ namespace KUID.Services
 
             try
             {
-                var options = new JsonDocumentOptions { MaxDepth = 8, AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip };
-                using JsonDocument doc = JsonDocument.Parse(json, options);
+                using JsonDocument doc = JsonDocument.Parse(json, Options);
                 if (doc.RootElement.ValueKind != JsonValueKind.Object) { error = "El efecto debe ser un objeto JSON."; return false; }
 
                 var root = new Obj(doc.RootElement);
@@ -59,7 +83,8 @@ namespace KUID.Services
 
                 layers = CapTotalParticles(layers);
                 string name = Clean(root.Str("name"), MaxNameLength);
-                definition = new FxDefinition(name, layers);
+                bool behind = root.Bool("behind", false, out bool b) && b;   // valor no booleano → se ignora
+                definition = new FxDefinition(name, layers, behind);
                 return true;
             }
             catch (JsonException ex)

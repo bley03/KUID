@@ -1,0 +1,101 @@
+{
+  "engine": 2,
+  "name": "Tormenta",
+  "layers": [
+    {
+      "type": "particles",
+      "max": 200,
+      "rate": 110,
+      "emit": "top",
+      "life": [
+        0.8,
+        1.4
+      ],
+      "speed": [
+        520,
+        720
+      ],
+      "angle": [
+        78,
+        84
+      ],
+      "size": [
+        1,
+        1.6
+      ],
+      "shape": "streak",
+      "stretch": 9,
+      "alignToVelocity": true,
+      "alpha": [
+        0.25,
+        0.55
+      ],
+      "alphaOverLife": [
+        1,
+        1
+      ],
+      "colors": [
+        "#9FB8D8"
+      ]
+    },
+    {
+      "type": "particles",
+      "max": 12,
+      "rate": 1.2,
+      "prewarm": 8,
+      "emit": "area",
+      "life": [
+        7,
+        11
+      ],
+      "speed": [
+        6,
+        16
+      ],
+      "angle": [
+        0,
+        360
+      ],
+      "size": [
+        120,
+        220
+      ],
+      "sizeOverLife": [
+        0.8,
+        1.2
+      ],
+      "alpha": [
+        0.05,
+        0.1
+      ],
+      "alphaOverLife": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "shape": "glow",
+      "colors": [
+        "#5A6B8C"
+      ]
+    },
+    {
+      "type": "bolt",
+      "interval": [
+        2.5,
+        6
+      ],
+      "life": [
+        0.18,
+        0.4
+      ],
+      "segments": 14,
+      "jitter": 0.12,
+      "branchChance": 0.3,
+      "maxBranches": 4,
+      "width": 2.2,
+      "color": "#D6E8FF",
+      "flash": 0.28
+    }
+  ]
+}

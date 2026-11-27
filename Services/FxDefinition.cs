@@ -124,8 +124,29 @@ namespace KUID.Services
     }
 
     /// <summary>Efecto completo: una o varias capas dibujadas en orden.</summary>
-    public sealed record FxDefinition(string Name, IReadOnlyList<FxLayer> Layers)
+    public sealed record FxDefinition(string Name, IReadOnlyList<FxLayer> Layers, bool Behind = false)
     {
         public int TotalParticles => Layers.OfType<FxParticleLayer>().Sum(l => l.Max);
+
+        /// <summary>
+        /// Intervalo mínimo entre fotogramas que conviene a este efecto (cada fotograma de una ventana transparente cuesta GPU):
+        /// rápido (lluvia, rayos) → 60 fps; lento (polvo, deriva) → 20 fps; el resto → 30 fps.
+        /// </summary>
+        public double SuggestedFrameSeconds
+        {
+            get
+            {
+                if (Layers.OfType<FxBoltLayer>().Any()) return 0.0145;
+                var particles = Layers.OfType<FxParticleLayer>().ToList();
+                if (particles.Count == 0) return 0.028;
+
+                // Velocidad máxima aproximada: la inicial más lo que puede ganar por gravedad en los primeros 2 s.
+                double fastest = particles.Max(l => l.Speed.Max + Math.Abs(l.Gravity) * Math.Min(l.Life.Max, 2.0));
+                double spin = particles.Max(l => Math.Max(Math.Abs(l.Spin.Min), Math.Abs(l.Spin.Max)));
+                if (fastest >= 300) return 0.0145;
+                if (fastest <= 40 && spin <= 90) return 0.046;
+                return 0.028;
+            }
+        }
     }
 }

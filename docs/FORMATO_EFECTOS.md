@@ -12,6 +12,7 @@ Ejemplos listos para copiar en `tools/fx/` (`tormenta.json`, `humo.json`, `confe
 ```
 
 - `engine` es obligatorio y debe valer **2**.
+- `behind` (opcional, `true` / `false`): `true` dibuja el efecto **detrás** de los iconos y el título (fondos como niebla o humo); por defecto va por encima.
 - Máximo **6 capas** por efecto y **600 partículas** en total (si te pasas, se reducen en proporción).
 - Los nombres de propiedad no distinguen mayúsculas. Las propiedades desconocidas se ignoran.
 - Una capa con un valor de tipo equivocado (por ejemplo, `"rate": "mucho"`) o de tipo desconocido se **omite**; el resto del efecto sigue funcionando.
@@ -24,6 +25,7 @@ Ejemplos listos para copiar en `tools/fx/` (`tormenta.json`, `humo.json`, `confe
 | `[a, b]` | Intervalo: cada partícula elige un valor al azar entre `a` y `b`. Un número solo (`3`) equivale a `[3, 3]`. |
 | Ángulos | En grados. **0° = derecha, 90° = abajo, 180° = izquierda, 270° = arriba.** |
 | Distancias y velocidades | En píxeles y píxeles por segundo. |
+| `size` | Diámetro en píxeles (círculo, brillo, anillo, estrella, cuadrado). En `streak` es el **grosor** y el largo es `size × stretch`. |
 | Colores | `"#RRGGBB"` o `"#RGB"`. |
 | Curvas (`...OverLife`) | Cómo cambia un valor a lo largo de la vida de la partícula (0 = nace, 1 = muere). Lista de números repartidos a partes iguales (`[0, 1, 0]` = aparece y se va) o de pares `[t, valor]` (`[[0, 1], [0.5, 3], [1, 0]]`). Hasta 8 puntos. |
 
@@ -89,3 +91,13 @@ Destello → partículas (en el orden de las capas) → rayos.
 - **Confeti:** `emit: top`, `gravity: 60`, `drag: 0.5`, `spin: [−360, 360]`, `shape: square`, varios `colors`.
 - **Polvo flotante:** `emit: area`, `speed: [3, 10]`, `wrap: true`, `life: [20, 30]`, `alpha: [0.2, 0.4]`.
 - **Fuegos artificiales:** (próximamente: partículas que al morir sueltan otras).
+
+## Cómo probar un efecto
+
+1. Copia el archivo a la carpeta **Mods** de KUID (Configuración → Mods → «Abrir carpeta Mods») con la extensión `.kuid`
+   (por ejemplo `tormenta.json` → `tormenta.kuid`). Los de `tools/fx/` ya vienen en las dos extensiones.
+2. En Configuración → Tema y Colores → Animaciones, elige «📦 tormenta».
+3. Si algo no se ve, mira el registro de KUID: indica si el efecto no es válido o si se omitió alguna capa.
+
+Los ajustes del usuario siguen funcionando sobre los efectos v2: velocidad, densidad, brillo, tamaño y viento. El **color** del panel,
+si lo eliges, sustituye todos los colores del efecto.

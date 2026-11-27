@@ -46,6 +46,7 @@ namespace KUID.Services
         private const double Margin = 60;        // fuera de la pantalla, las partículas siguen vivas hasta pasar este margen
         private const double SpawnInset = 10;    // los emisores de borde nacen justo fuera del borde
         private const int MaxBoltsAlive = 3;
+        private const double WindBiasAccel = 150;   // px/s² con el viento del usuario al máximo (±1)
 
         private struct Particle
         {
@@ -76,7 +77,7 @@ namespace KUID.Services
         private readonly FxSprite[] _sprites;
         private int _spriteCount;
         private double _w, _h;
-        private double _speed = 1.0, _density = 1.0;
+        private double _speed = 1.0, _density = 1.0, _windBias;
         private bool _prewarmed;
         private FxColor _flashColor = FxColor.White;
         private double _flashAlpha;
@@ -103,6 +104,13 @@ namespace KUID.Services
 
         /// <summary>Multiplica el ritmo de emisión y la frecuencia de rayos (0 = no emite nada nuevo).</summary>
         public double Density { get => _density; set => _density = AnimationThemes.ClampDensity(value); }
+
+        /// <summary>Viento del usuario (−1 … 1): se suma al viento propio de cada capa de partículas.</summary>
+        public double WindBias
+        {
+            get => _windBias;
+            set => _windBias = double.IsNaN(value) ? 0 : Math.Clamp(value, -1.0, 1.0);
+        }
 
         public int ParticleCount { get { int n = 0; foreach (ParticleState s in _particleLayers) n += s.Count; return n; } }
         public ReadOnlySpan<FxSprite> Sprites => new ReadOnlySpan<FxSprite>(_sprites, 0, _spriteCount);
@@ -163,7 +171,7 @@ namespace KUID.Services
                 if (!dead)
                 {
                     if (L.Drag > 0) { double f = Math.Exp(-L.Drag * h); p.VX *= f; p.VY *= f; }
-                    p.VX += L.Wind * h;
+                    p.VX += (L.Wind + _windBias * WindBiasAccel) * h;
                     p.VY += L.Gravity * h;
                     p.X += p.VX * h;
                     p.Y += p.VY * h;

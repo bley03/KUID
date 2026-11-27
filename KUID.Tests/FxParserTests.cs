@@ -174,6 +174,36 @@ namespace KUID.Tests
         }
 
         [Fact]
+        public void Detects_engine_v2_and_reads_behind_flag()
+        {
+            Assert.True(FxParser.IsEngineV2(FxSamples.Humo));
+            Assert.True(FxParser.IsEngineV2("\uFEFF{ \"engine\": 2 }"));
+            Assert.False(FxParser.IsEngineV2(@"{ ""Type"": ""rain"", ""Color"": ""#FFFFFF"", ""ParticleSpeed"": 1.5 }"));   // mod antiguo
+            Assert.False(FxParser.IsEngineV2(@"{ ""engine"": 1 }"));
+            Assert.False(FxParser.IsEngineV2(@"{ ""engine"": ""2"" }"));
+            Assert.False(FxParser.IsEngineV2(null));
+            Assert.False(FxParser.IsEngineV2("   "));
+            Assert.False(FxParser.IsEngineV2("[1,2]"));
+            Assert.False(FxParser.IsEngineV2("{ roto"));
+
+            Assert.True(Parse(FxSamples.Humo, out _).Behind);
+            Assert.False(Parse(FxSamples.Tormenta, out _).Behind);
+            Assert.False(Parse(@"{ ""engine"": 2, ""behind"": ""si"", ""layers"": [ { ""type"": ""particles"" } ] }", out _).Behind);
+        }
+
+        [Fact]
+        public void Suggested_frame_rate_follows_the_effect()
+        {
+            Assert.Equal(0.0145, Parse(FxSamples.Tormenta, out _).SuggestedFrameSeconds, 4);   // lluvia + rayos: 60 fps
+            Assert.Equal(0.028, Parse(FxSamples.Humo, out _).SuggestedFrameSeconds, 4);
+            Assert.Equal(0.028, Parse(FxSamples.Confeti, out _).SuggestedFrameSeconds, 4);
+            var dust = Parse(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""particles"", ""speed"": [3, 10], ""wrap"": true } ] }", out _);
+            Assert.Equal(0.046, dust.SuggestedFrameSeconds, 4);                                // deriva lenta: 20 fps
+            var bolt = Parse(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""bolt"" } ] }", out _);
+            Assert.Equal(0.0145, bolt.SuggestedFrameSeconds, 4);
+        }
+
+        [Fact]
         public void Accepts_bom_comments_and_trailing_commas()
         {
             var def = Parse("\uFEFF{ \"engine\": 2, // comentario\n \"layers\": [ { \"type\": \"particles\", }, ], }", out _);
