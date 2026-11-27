@@ -1,0 +1,91 @@
+﻿# Formato de efectos — motor v2
+
+Un efecto es un archivo JSON que combina **capas**. No contiene código: solo datos, que KUID valida y acota antes de usarlos.
+Ejemplos listos para copiar en `tools/fx/` (`tormenta.json`, `humo.json`, `confeti.json`).
+
+```json
+{
+  "engine": 2,
+  "name": "Mi efecto",
+  "layers": [ { "type": "particles", "...": "..." }, { "type": "bolt", "...": "..." } ]
+}
+```
+
+- `engine` es obligatorio y debe valer **2**.
+- Máximo **6 capas** por efecto y **600 partículas** en total (si te pasas, se reducen en proporción).
+- Los nombres de propiedad no distinguen mayúsculas. Las propiedades desconocidas se ignoran.
+- Una capa con un valor de tipo equivocado (por ejemplo, `"rate": "mucho"`) o de tipo desconocido se **omite**; el resto del efecto sigue funcionando.
+- Los números fuera de rango se **acotan** (no dan error).
+
+## Convenciones
+
+| Idea | Significado |
+|---|---|
+| `[a, b]` | Intervalo: cada partícula elige un valor al azar entre `a` y `b`. Un número solo (`3`) equivale a `[3, 3]`. |
+| Ángulos | En grados. **0° = derecha, 90° = abajo, 180° = izquierda, 270° = arriba.** |
+| Distancias y velocidades | En píxeles y píxeles por segundo. |
+| Colores | `"#RRGGBB"` o `"#RGB"`. |
+| Curvas (`...OverLife`) | Cómo cambia un valor a lo largo de la vida de la partícula (0 = nace, 1 = muere). Lista de números repartidos a partes iguales (`[0, 1, 0]` = aparece y se va) o de pares `[t, valor]` (`[[0, 1], [0.5, 3], [1, 0]]`). Hasta 8 puntos. |
+
+## Capa `particles`
+
+| Propiedad | Por defecto | Rango | Qué hace |
+|---|---|---|---|
+| `max` | 100 | 1 – 300 | Partículas vivas a la vez en esta capa. |
+| `rate` | 30 | 0 – 400 | Partículas nuevas por segundo (se multiplica por la densidad del usuario). |
+| `prewarm` | 0 | 0 – 10 | Segundos que se simulan por adelantado, para que el efecto ya esté «lleno» al aparecer. |
+| `emit` | `area` | `area`, `top`, `bottom`, `left`, `right`, `point` | De dónde nacen. Los de borde nacen justo fuera. |
+| `emitX`, `emitY` | 0.5 | 0 – 1 | Posición del emisor `point` (fracción del panel). |
+| `emitRadius` | 0 | 0 – 400 | Radio de dispersión del emisor `point`. |
+| `life` | [2, 4] | 0.05 – 30 | Segundos de vida. |
+| `speed` | [20, 60] | 0 – 800 | Velocidad inicial. |
+| `angle` | [0, 360] | −720 – 720 | Dirección inicial. |
+| `gravity` | 0 | −600 – 600 | Aceleración vertical (positiva cae, negativa sube). |
+| `wind` | 0 | −300 – 300 | Aceleración horizontal. |
+| `drag` | 0 | 0 – 5 | Rozamiento: frena la partícula. |
+| `turbulence` | 0 | 0 – 200 | Vaivén lateral. |
+| `turbulenceFreq` | 1 | 0.1 – 10 | Rapidez del vaivén (veces por segundo). |
+| `wrap` | false | true / false | Al salir por un lado, reaparece por el contrario en vez de morir. |
+| `spin` | [0, 0] | −720 – 720 | Giro en grados por segundo. |
+| `alignToVelocity` | false | true / false | La partícula apunta hacia donde se mueve (útil con `streak`). |
+| `size` | [2, 4] | 0.5 – 300 | Tamaño en píxeles. |
+| `sizeOverLife` | 1 | 0 – 10 | Multiplicador del tamaño durante la vida. |
+| `alpha` | [0.6, 1] | 0 – 1 | Opacidad inicial. |
+| `alphaOverLife` | `[0, 1, 0]`* | 0 – 1 | Multiplicador de opacidad durante la vida. |
+| `colors` | `["#FFFFFF"]` | hasta 5 | Cada partícula elige uno. |
+| `colorTo` | — | — | Color hacia el que se transforma al morir. |
+| `shape` | `circle` | `circle`, `glow`, `streak`, `square`, `star`, `petal`, `ring` | Forma de dibujo. Una forma desconocida se dibuja como `circle`. |
+| `stretch` | 0 | 0 – 30 | Largo de la estela: `size × stretch` (para `streak`). |
+
+\* El valor por defecto de `alphaOverLife` aparece en 15 % de la vida y se desvanece al final.
+
+## Capa `bolt` (rayos)
+
+Descargas ramificadas que caen desde el borde superior, con un destello opcional de todo el panel.
+
+| Propiedad | Por defecto | Rango | Qué hace |
+|---|---|---|---|
+| `interval` | [2, 6] | 0.2 – 60 | Segundos entre rayos (la densidad del usuario los hace más o menos frecuentes). |
+| `life` | [0.15, 0.35] | 0.05 – 2 | Segundos que dura cada rayo. |
+| `segments` | 12 | 4 – 24 | Quiebros del tronco. |
+| `jitter` | 0.12 | 0.02 – 0.4 | Cuánto se desvía en cada quiebro. |
+| `branchChance` | 0.25 | 0 – 0.6 | Probabilidad de ramificar en cada quiebro. |
+| `maxBranches` | 4 | 0 – 8 | Ramas como máximo por rayo. |
+| `width` | 2 | 0.5 – 8 | Grosor. |
+| `color` | `#D6E8FF` | — | Color del rayo y del destello. |
+| `flash` | 0.25 | 0 – 0.8 | Intensidad del destello de pantalla. |
+| `originX` | [0.15, 0.85] | 0 – 1 | Dónde nace, arriba (fracción del ancho). |
+| `reach` | [0.55, 0.95] | 0.3 – 1 | Hasta dónde baja (fracción del alto). |
+| `drift` | 0.15 | 0 – 0.5 | Cuánto se desplaza hacia un lado al bajar. |
+
+## Orden de dibujo
+
+Destello → partículas (en el orden de las capas) → rayos.
+
+## Recetas rápidas
+
+- **Lluvia:** `emit: top`, `angle: [80, 100]`, `speed: [500, 700]`, `shape: streak`, `stretch: 9`, `alignToVelocity: true`.
+- **Humo:** `emit: bottom`, `angle: [255, 285]`, `gravity: −8`, `drag: 0.2`, `turbulence: 28`, `shape: glow`, `sizeOverLife: [0.5, 1.6]`.
+- **Confeti:** `emit: top`, `gravity: 60`, `drag: 0.5`, `spin: [−360, 360]`, `shape: square`, varios `colors`.
+- **Polvo flotante:** `emit: area`, `speed: [3, 10]`, `wrap: true`, `life: [20, 30]`, `alpha: [0.2, 0.4]`.
+- **Fuegos artificiales:** (próximamente: partículas que al morir sueltan otras).

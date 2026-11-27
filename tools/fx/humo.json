@@ -1,0 +1,57 @@
+{
+  "engine": 2,
+  "name": "Humo",
+  "layers": [
+    {
+      "type": "particles",
+      "max": 110,
+      "rate": 13,
+      "prewarm": 6,
+      "emit": "bottom",
+      "life": [
+        6,
+        10
+      ],
+      "speed": [
+        45,
+        80
+      ],
+      "angle": [
+        255,
+        285
+      ],
+      "gravity": -8,
+      "drag": 0.2,
+      "turbulence": 28,
+      "turbulenceFreq": 0.35,
+      "spin": [
+        -20,
+        20
+      ],
+      "size": [
+        40,
+        70
+      ],
+      "sizeOverLife": [
+        0.5,
+        1.6
+      ],
+      "alpha": [
+        0.1,
+        0.2
+      ],
+      "alphaOverLife": [
+        0,
+        1,
+        0.6,
+        0
+      ],
+      "shape": "glow",
+      "colors": [
+        "#8A8F98",
+        "#6B7078"
+      ],
+      "colorTo": "#2B2E33"
+    }
+  ]
+}

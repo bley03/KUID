@@ -1,0 +1,183 @@
+﻿using System;
+using System.Linq;
+using System.Text;
+using KUID.Services;
+using Xunit;
+
+namespace KUID.Tests
+{
+    public class FxParserTests
+    {
+        private static FxDefinition Parse(string json, out int skipped)
+        {
+            Assert.True(FxParser.TryParse(json, out FxDefinition def, out skipped, out string err), err);
+            return def;
+        }
+
+        [Fact]
+        public void Samples_are_valid()
+        {
+            foreach (var (id, json) in FxSamples.All)
+            {
+                var def = Parse(json, out int skipped);
+                Assert.Equal(0, skipped);
+                Assert.NotEmpty(def.Layers);
+                Assert.True(def.TotalParticles <= FxParser.MaxTotalParticles, id);
+            }
+            Assert.Equal(3, Parse(FxSamples.Tormenta, out _).Layers.Count);
+            Assert.NotNull(Parse(FxSamples.Tormenta, out _).Layers.OfType<FxBoltLayer>().FirstOrDefault());
+        }
+
+        [Fact]
+        public void Rejects_bad_documents()
+        {
+            string[] bad =
+            {
+                "", "   ", "no es json", "[]", "7",
+                @"{ ""layers"": [ { ""type"": ""particles"" } ] }",                               // sin engine
+                @"{ ""engine"": 1, ""layers"": [ { ""type"": ""particles"" } ] }",                // engine distinto
+                @"{ ""engine"": ""2"", ""layers"": [ { ""type"": ""particles"" } ] }",
+                @"{ ""engine"": 2 }",
+                @"{ ""engine"": 2, ""layers"": ""no"" }",
+                @"{ ""engine"": 2, ""layers"": [] }",
+                @"{ ""engine"": 2, ""layers"": [ { ""type"": ""holograma"" }, 5, { } ] }"           // ninguna capa válida
+            };
+            foreach (string json in bad)
+                Assert.False(FxParser.TryParse(json, out _, out _, out string e), json);
+        }
+
+        [Fact]
+        public void Skips_invalid_layers_but_keeps_valid_ones()
+        {
+            var def = Parse(@"{ ""engine"": 2, ""layers"": [
+                { ""type"": ""particles"", ""rate"": ""muchas"" },
+                { ""type"": ""bolt"", ""segments"": [1] },
+                { ""type"": ""particles"", ""life"": [1,2,3] },
+                { ""type"": ""particles"", ""wrap"": ""si"" },
+                { ""type"": ""future-thing"" },
+                { ""type"": ""particles"", ""rate"": 5 } ] }", out int skipped);
+            Assert.Equal(1, def.Layers.Count);
+            Assert.Equal(5, skipped);
+            Assert.Equal(5.0, ((FxParticleLayer)def.Layers[0]).Rate, 3);
+        }
+
+        [Fact]
+        public void Clamps_values_into_safe_ranges()
+        {
+            var def = Parse(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""particles"",
+                ""max"": 99999, ""rate"": 1e9, ""gravity"": -1e9, ""drag"": 99, ""size"": [-5, 99999],
+                ""life"": 0, ""prewarm"": 500, ""stretch"": 1000, ""alpha"": [2, -1] } ] }", out _);
+            var p = (FxParticleLayer)def.Layers[0];
+            Assert.Equal(FxParser.MaxParticlesPerLayer, p.Max);
+            Assert.Equal(400.0, p.Rate, 3);
+            Assert.Equal(-600.0, p.Gravity, 3);
+            Assert.Equal(5.0, p.Drag, 3);
+            Assert.Equal(0.5, p.Size.Min, 3);
+            Assert.Equal(300.0, p.Size.Max, 3);
+            Assert.Equal(0.05, p.Life.Min, 3);
+            Assert.Equal(10.0, p.Prewarm, 3);
+            Assert.Equal(30.0, p.Stretch, 3);
+            Assert.Equal(0.0, p.Alpha.Min, 3);     // [2,-1] → acotado y ordenado
+            Assert.Equal(1.0, p.Alpha.Max, 3);
+        }
+
+        [Fact]
+        public void Ranges_accept_number_or_pair_in_any_order()
+        {
+            var p = (FxParticleLayer)Parse(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""particles"",
+                ""life"": 3, ""speed"": [90, 10], ""size"": [7] } ] }", out _).Layers[0];
+            Assert.Equal(3.0, p.Life.Min, 3);
+            Assert.Equal(3.0, p.Life.Max, 3);
+            Assert.Equal(10.0, p.Speed.Min, 3);
+            Assert.Equal(90.0, p.Speed.Max, 3);
+            Assert.Equal(7.0, p.Size.Min, 3);
+            Assert.Equal(7.0, p.Size.Max, 3);
+        }
+
+        [Fact]
+        public void Curves_from_numbers_pairs_and_unsorted_points()
+        {
+            var even = (FxParticleLayer)Parse(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""particles"", ""alphaOverLife"": [0, 1, 0] } ] }", out _).Layers[0];
+            Assert.Equal(0.0, even.AlphaOverLife.Eval(0), 3);
+            Assert.Equal(1.0, even.AlphaOverLife.Eval(0.5), 3);
+            Assert.Equal(0.5, even.AlphaOverLife.Eval(0.25), 3);
+            Assert.Equal(0.0, even.AlphaOverLife.Eval(1), 3);
+
+            var pairs = (FxParticleLayer)Parse(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""particles"",
+                ""sizeOverLife"": [[1, 4], [0, 1], [0.5, 2]] } ] }", out _).Layers[0];
+            Assert.Equal(1.0, pairs.SizeOverLife.Eval(0), 3);
+            Assert.Equal(2.0, pairs.SizeOverLife.Eval(0.5), 3);
+            Assert.Equal(4.0, pairs.SizeOverLife.Eval(1), 3);
+            Assert.Equal(4.0, pairs.SizeOverLife.Eval(9), 3);      // fuera de rango: se mantiene el último valor
+
+            var many = (FxParticleLayer)Parse(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""particles"",
+                ""sizeOverLife"": [1,1,1,1,1,1,1,1,1,1,1,1] } ] }", out _).Layers[0];
+            Assert.Equal(FxParser.MaxCurvePoints, many.SizeOverLife.Count);
+
+            Assert.False(FxParser.TryParse(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""particles"", ""alphaOverLife"": [] } ] }", out _, out _, out _));
+            Assert.False(FxParser.TryParse(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""particles"", ""alphaOverLife"": [0, [1,1]] } ] }", out _, out _, out _));
+        }
+
+        [Fact]
+        public void Colors_shapes_and_emitters_are_tolerant()
+        {
+            var p = (FxParticleLayer)Parse(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""particles"",
+                ""colors"": [""f80"", ""no-color"", 5, ""#00ff00"", ""#111"", ""#222"", ""#333"", ""#444""],
+                ""colorTo"": ""#000000"", ""shape"": ""HOLOGRAMA"", ""emit"": ""TOP"" } ] }", out _).Layers[0];
+            Assert.Equal(FxParser.MaxColors, p.Colors.Count);
+            Assert.Equal(new FxColor(0xFF, 0x88, 0x00), p.Colors[0]);
+            Assert.Equal(new FxColor(0x00, 0xFF, 0x00), p.Colors[1]);
+            Assert.True(p.ColorTo.HasValue);
+            Assert.Equal(FxShape.Circle, p.Shape);           // forma desconocida → círculo, no se pierde la capa
+            Assert.Equal(FxEmitter.Top, p.Emitter);          // sin distinguir mayúsculas
+
+            var none = (FxParticleLayer)Parse(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""particles"", ""colors"": [""x""], ""shape"": ""3"" } ] }", out _).Layers[0];
+            Assert.Equal(1, none.Colors.Count);
+            Assert.Equal(FxColor.White, none.Colors[0]);
+            Assert.Equal(FxShape.Circle, none.Shape);        // los números no valen como nombre de enum
+        }
+
+        [Fact]
+        public void Property_names_ignore_case_and_unknown_fields_are_ignored()
+        {
+            var def = Parse(@"{ ""ENGINE"": 2, ""Name"": ""  Mi efecto "", ""Layers"": [ { ""Type"": ""Particles"", ""RATE"": 7, ""campo_nuevo"": true } ], ""otro"": 1 }", out int skipped);
+            Assert.Equal(0, skipped);
+            Assert.Equal("Mi efecto", def.Name);
+            Assert.Equal(7.0, ((FxParticleLayer)def.Layers[0]).Rate, 3);
+        }
+
+        [Fact]
+        public void Limits_layers_and_total_particles()
+        {
+            var sb = new StringBuilder(@"{ ""engine"": 2, ""layers"": [");
+            for (int i = 0; i < 10; i++) { if (i > 0) sb.Append(','); sb.Append(@"{ ""type"": ""particles"", ""max"": 300 }"); }
+            sb.Append("] }");
+            var def = Parse(sb.ToString(), out int skipped);
+            Assert.Equal(FxParser.MaxLayers, def.Layers.Count);
+            Assert.Equal(4, skipped);
+            Assert.True(def.TotalParticles <= FxParser.MaxTotalParticles, "total " + def.TotalParticles);
+            Assert.True(def.Layers.OfType<FxParticleLayer>().All(l => l.Max >= 1));
+        }
+
+        [Fact]
+        public void Bolt_layer_is_parsed_and_clamped()
+        {
+            var b = (FxBoltLayer)Parse(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""bolt"", ""segments"": 500, ""branchChance"": 9,
+                ""maxBranches"": 99, ""flash"": 5, ""color"": ""#ff0000"", ""interval"": [10, 1] } ] }", out _).Layers[0];
+            Assert.Equal(24, b.Segments);
+            Assert.Equal(0.6, b.BranchChance, 3);
+            Assert.Equal(8, b.MaxBranches);
+            Assert.Equal(0.8, b.Flash, 3);
+            Assert.Equal(new FxColor(255, 0, 0), b.Color);
+            Assert.Equal(1.0, b.Interval.Min, 3);
+            Assert.Equal(10.0, b.Interval.Max, 3);
+        }
+
+        [Fact]
+        public void Accepts_bom_comments_and_trailing_commas()
+        {
+            var def = Parse("\uFEFF{ \"engine\": 2, // comentario\n \"layers\": [ { \"type\": \"particles\", }, ], }", out _);
+            Assert.Equal(1, def.Layers.Count);
+        }
+    }
+}

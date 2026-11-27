@@ -1,0 +1,55 @@
+{
+  "engine": 2,
+  "name": "Confeti",
+  "layers": [
+    {
+      "type": "particles",
+      "max": 160,
+      "rate": 30,
+      "prewarm": 4,
+      "emit": "top",
+      "life": [
+        5,
+        8
+      ],
+      "speed": [
+        60,
+        150
+      ],
+      "angle": [
+        60,
+        120
+      ],
+      "gravity": 60,
+      "drag": 0.5,
+      "turbulence": 45,
+      "turbulenceFreq": 0.8,
+      "spin": [
+        -360,
+        360
+      ],
+      "size": [
+        4,
+        8
+      ],
+      "alpha": [
+        0.85,
+        1
+      ],
+      "alphaOverLife": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "shape": "square",
+      "colors": [
+        "#FF4D6D",
+        "#FFD166",
+        "#06D6A0",
+        "#4CC9F0",
+        "#B388FF"
+      ]
+    }
+  ]
+}
