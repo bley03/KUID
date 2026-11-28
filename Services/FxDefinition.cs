@@ -5,7 +5,7 @@ using System.Linq;
 namespace KUID.Services
 {
     /// <summary>Forma con la que el renderizador dibuja cada partícula.</summary>
-    public enum FxShape { Circle, Glow, Streak, Square, Star, Petal, Ring }
+    public enum FxShape { Circle, Glow, Streak, Square, Star, Petal, Ring, Bubble }
 
     /// <summary>De dónde nacen las partículas.</summary>
     public enum FxEmitter { Area, Top, Bottom, Left, Right, Point }
@@ -103,6 +103,13 @@ namespace KUID.Services
         public double Rate { get; init; } = 30;
         public double Prewarm { get; init; }
 
+        /// <summary>
+        /// Modo «población»: partículas simultáneas con densidad 1 en un panel de referencia de 500×400 (se escala con el área del
+        /// panel y con la densidad del usuario). Se mantienen constantes —al morir una nace otra— y al empezar ya está todo lleno.
+        /// Si vale 0 se usa <see cref="Rate"/> (modo «goteo»).
+        /// </summary>
+        public double Count { get; init; }
+
         public FxEmitter Emitter { get; init; } = FxEmitter.Area;
         public double EmitX { get; init; } = 0.5;
         public double EmitY { get; init; } = 0.5;
@@ -114,6 +121,9 @@ namespace KUID.Services
 
         public double Gravity { get; init; }
         public double Wind { get; init; }
+
+        /// <summary>Cuánto empuja el viento del usuario a esta capa, en píxeles por segundo con el viento al máximo.</summary>
+        public double WindInfluence { get; init; } = 60;
         public double Drag { get; init; }
         public double Turbulence { get; init; }
         public double TurbulenceFreq { get; init; } = 1;
@@ -123,6 +133,12 @@ namespace KUID.Services
         public bool AlignToVelocity { get; init; }
 
         public FxRange Size { get; init; } = new FxRange(2, 4);
+
+        /// <summary>Si es distinto de [0, 0], el tamaño es esta fracción del ANCHO del panel, acotada por <see cref="Size"/>.</summary>
+        public FxRange SizeFrac { get; init; } = new FxRange(0, 0);
+
+        /// <summary>Ancho / alto de las formas redondas (círculo, brillo, anillo, burbuja). 1 = redondo; 2,5 = elipse alargada.</summary>
+        public double Aspect { get; init; } = 1;
         public FxCurve SizeOverLife { get; init; } = FxCurve.Constant(1);
         public FxRange Alpha { get; init; } = new FxRange(0.6, 1.0);
         public FxCurve AlphaOverLife { get; init; } = new FxCurve(new[] { (0.0, 0.0), (0.15, 1.0), (1.0, 0.0) });
@@ -133,6 +149,13 @@ namespace KUID.Services
         public FxShape Shape { get; init; } = FxShape.Circle;
         public double Stretch { get; init; }
         public bool Tail { get; init; }
+
+        /// <summary>Halo suave detrás de cada partícula: su tamaño en múltiplos del de la partícula (0 = sin halo).</summary>
+        public double Halo { get; init; }
+        public double HaloAlpha { get; init; } = 0.35;
+
+        /// <summary>Balanceo de la rotación en grados (pétalos): oscila a la frecuencia de <see cref="TurbulenceFreq"/>.</summary>
+        public double Swing { get; init; }
 
         /// <summary>Parpadeo de brillo: ritmo en Hz (cada partícula elige uno). [0, 0] = sin parpadeo.</summary>
         public FxRange Pulse { get; init; } = new FxRange(0, 0);

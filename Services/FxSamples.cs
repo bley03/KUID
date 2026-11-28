@@ -2,7 +2,7 @@
 
 namespace KUID.Services
 {
-    /// <summary>Efectos de ejemplo del motor v2 (los mismos archivos que hay en tools/fx). Sirven de prueba y de plantilla.</summary>
+    /// <summary>Efectos de ejemplo del motor v2 (los mismos archivos que hay en tools/fx): tres nuevos y los 11 clásicos recreados.</summary>
     public static class FxSamples
     {
         public const string Tormenta = @"{
@@ -222,37 +222,81 @@ namespace KUID.Services
   ]
 }";
 
-        public const string Estrellas = @"{
+        public const string Lluvia = @"{
   ""engine"": 2,
-  ""name"": ""Cielo estrellado"",
-  ""behind"": true,
+  ""name"": ""Lluvia neón"",
   ""allowColor"": true,
   ""layers"": [
     {
       ""type"": ""particles"",
-      ""max"": 90,
-      ""rate"": 12,
-      ""prewarm"": 10,
-      ""emit"": ""area"",
+      ""count"": 80,
+      ""max"": 220,
+      ""emit"": ""top"",
       ""life"": [
-        40,
-        60
+        5,
+        5
       ],
       ""speed"": [
-        0.5,
-        2
+        382,
+        622
       ],
       ""angle"": [
-        0,
-        360
+        93.5,
+        96.7
       ],
       ""size"": [
+        1.0,
+        1.6
+      ],
+      ""stretch"": 11,
+      ""shape"": ""streak"",
+      ""alignToVelocity"": true,
+      ""alpha"": [
+        0.25,
+        0.6
+      ],
+      ""alphaOverLife"": [
         1,
-        2.6
+        1
+      ],
+      ""colors"": [
+        ""#8FB8FF""
+      ],
+      ""windInfluence"": 140
+    }
+  ]
+}";
+
+        public const string Nieve = @"{
+  ""engine"": 2,
+  ""name"": ""Nieve suave"",
+  ""allowColor"": true,
+  ""layers"": [
+    {
+      ""type"": ""particles"",
+      ""count"": 57,
+      ""max"": 220,
+      ""emit"": ""top"",
+      ""wrap"": true,
+      ""life"": [
+        50,
+        80
+      ],
+      ""speed"": [
+        18,
+        50
+      ],
+      ""angle"": [
+        80,
+        100
+      ],
+      ""size"": [
+        2.4,
+        6.8
       ],
       ""alpha"": [
-        0.5,
-        0.95
+        0.4,
+        0.9
       ],
       ""alphaOverLife"": [
         [
@@ -260,11 +304,67 @@ namespace KUID.Services
           0
         ],
         [
-          0.03,
+          0.04,
           1
         ],
         [
-          0.97,
+          0.96,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      ""turbulence"": 14,
+      ""turbulenceFreq"": 0.239,
+      ""windInfluence"": 45,
+      ""halo"": 2.6,
+      ""haloAlpha"": 0.28,
+      ""colors"": [
+        ""#FFFFFF""
+      ]
+    }
+  ]
+}";
+
+        public const string Brasas = @"{
+  ""engine"": 2,
+  ""name"": ""Brasas flotantes"",
+  ""allowColor"": true,
+  ""layers"": [
+    {
+      ""type"": ""particles"",
+      ""count"": 40,
+      ""max"": 220,
+      ""emit"": ""bottom"",
+      ""life"": [
+        2,
+        6
+      ],
+      ""speed"": [
+        25,
+        70
+      ],
+      ""angle"": [
+        262,
+        278
+      ],
+      ""size"": [
+        1.8,
+        5.6
+      ],
+      ""alpha"": [
+        0.85,
+        0.85
+      ],
+      ""alphaOverLife"": [
+        [
+          0,
+          1
+        ],
+        [
+          0.6,
           1
         ],
         [
@@ -273,41 +373,106 @@ namespace KUID.Services
         ]
       ],
       ""pulse"": [
-        0.8,
-        2.5
+        1.6,
+        1.6
       ],
-      ""pulseDepth"": 0.7,
-      ""shape"": ""circle"",
+      ""pulseDepth"": 0.18,
+      ""turbulence"": 10,
+      ""turbulenceFreq"": 0.318,
+      ""windInfluence"": 30,
+      ""halo"": 3.4,
+      ""haloAlpha"": 0.4,
       ""colors"": [
-        ""#FFFFFF"",
-        ""#C8D7FF"",
-        ""#FFE9C4""
+        ""#FF8A3D""
+      ]
+    }
+  ]
+}";
+
+        public const string Estrellas = @"{
+  ""engine"": 2,
+  ""name"": ""Cielo estrellado"",
+  ""allowColor"": true,
+  ""layers"": [
+    {
+      ""type"": ""particles"",
+      ""count"": 111,
+      ""max"": 220,
+      ""emit"": ""area"",
+      ""wrap"": true,
+      ""life"": [
+        50,
+        70
+      ],
+      ""speed"": [
+        0.4,
+        4
+      ],
+      ""angle"": [
+        0,
+        0
+      ],
+      ""size"": [
+        1.4,
+        4.0
+      ],
+      ""alpha"": [
+        0.3,
+        0.9
+      ],
+      ""alphaOverLife"": [
+        [
+          0,
+          0
+        ],
+        [
+          0.04,
+          1
+        ],
+        [
+          0.96,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      ""pulse"": [
+        0.13,
+        0.4
+      ],
+      ""pulseDepth"": 0.65,
+      ""halo"": 3.6,
+      ""haloAlpha"": 0.3,
+      ""colors"": [
+        ""#FFFFE0""
       ]
     },
     {
       ""type"": ""particles"",
-      ""max"": 14,
-      ""rate"": 1.2,
-      ""prewarm"": 10,
+      ""count"": 17,
+      ""max"": 60,
       ""emit"": ""area"",
+      ""wrap"": true,
       ""life"": [
-        30,
-        50
+        50,
+        70
       ],
       ""speed"": [
-        0.3,
-        1.2
+        0.4,
+        3
       ],
       ""angle"": [
         0,
-        360
+        0
       ],
       ""size"": [
-        7,
-        11
+        10,
+        13
       ],
       ""alpha"": [
-        0.6,
+        0.5,
         1
       ],
       ""alphaOverLife"": [
@@ -329,14 +494,154 @@ namespace KUID.Services
         ]
       ],
       ""pulse"": [
-        0.5,
-        1.4
+        0.13,
+        0.4
       ],
-      ""pulseDepth"": 0.85,
+      ""pulseDepth"": 0.65,
       ""shape"": ""star"",
       ""colors"": [
-        ""#FFFFFF"",
-        ""#DDE6FF""
+        ""#FFFFE0""
+      ]
+    }
+  ]
+}";
+
+        public const string Aurora = @"{
+  ""engine"": 2,
+  ""name"": ""Aurora boreal"",
+  ""behind"": true,
+  ""allowColor"": true,
+  ""layers"": [
+    {
+      ""type"": ""curtain"",
+      ""count"": 4,
+      ""colors"": [
+        ""#3DFFB0""
+      ]
+    }
+  ]
+}";
+
+        public const string Luciernagas = @"{
+  ""engine"": 2,
+  ""name"": ""Luciérnagas"",
+  ""allowColor"": true,
+  ""layers"": [
+    {
+      ""type"": ""particles"",
+      ""count"": 14,
+      ""max"": 80,
+      ""emit"": ""area"",
+      ""wrap"": true,
+      ""life"": [
+        25,
+        45
+      ],
+      ""speed"": [
+        4,
+        14
+      ],
+      ""angle"": [
+        0,
+        360
+      ],
+      ""size"": [
+        2.8,
+        6.0
+      ],
+      ""alpha"": [
+        1,
+        1
+      ],
+      ""alphaOverLife"": [
+        [
+          0,
+          0
+        ],
+        [
+          0.04,
+          1
+        ],
+        [
+          0.96,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      ""pulse"": [
+        0.095,
+        0.25
+      ],
+      ""pulseDepth"": 0.92,
+      ""turbulence"": 14,
+      ""turbulenceFreq"": 0.3,
+      ""halo"": 6,
+      ""haloAlpha"": 0.6,
+      ""colors"": [
+        ""#C8FF5A""
+      ]
+    }
+  ]
+}";
+
+        public const string Burbujas = @"{
+  ""engine"": 2,
+  ""name"": ""Burbujas"",
+  ""allowColor"": true,
+  ""layers"": [
+    {
+      ""type"": ""particles"",
+      ""count"": 22,
+      ""max"": 120,
+      ""emit"": ""bottom"",
+      ""wrap"": true,
+      ""life"": [
+        30,
+        60
+      ],
+      ""speed"": [
+        14,
+        48
+      ],
+      ""angle"": [
+        266.5,
+        273.5
+      ],
+      ""size"": [
+        5,
+        18
+      ],
+      ""alpha"": [
+        0.3,
+        0.6
+      ],
+      ""alphaOverLife"": [
+        [
+          0,
+          0
+        ],
+        [
+          0.04,
+          1
+        ],
+        [
+          0.96,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      ""turbulence"": 9,
+      ""turbulenceFreq"": 0.191,
+      ""windInfluence"": 20,
+      ""shape"": ""bubble"",
+      ""colors"": [
+        ""#9FD8FF""
       ]
     }
   ]
@@ -349,8 +654,8 @@ namespace KUID.Services
   ""layers"": [
     {
       ""type"": ""particles"",
-      ""max"": 6,
       ""rate"": 0.5,
+      ""max"": 10,
       ""emit"": ""top"",
       ""life"": [
         0.9,
@@ -394,25 +699,249 @@ namespace KUID.Services
           0
         ]
       ],
+      ""halo"": 5.5,
+      ""haloAlpha"": 0.6,
       ""colors"": [
-        ""#DDEBFF"",
         ""#FFFFFF""
       ]
     }
   ]
 }";
 
-        public const string Aurora = @"{
+        public const string Petalos = @"{
   ""engine"": 2,
-  ""name"": ""Aurora boreal"",
-  ""behind"": true,
+  ""name"": ""Pétalos"",
   ""allowColor"": true,
   ""layers"": [
     {
-      ""type"": ""curtain"",
-      ""count"": 4,
+      ""type"": ""particles"",
+      ""count"": 22,
+      ""max"": 120,
+      ""emit"": ""top"",
+      ""wrap"": true,
+      ""life"": [
+        40,
+        80
+      ],
+      ""speed"": [
+        20,
+        46
+      ],
+      ""angle"": [
+        80,
+        100
+      ],
+      ""size"": [
+        4.8,
+        10.4
+      ],
+      ""alpha"": [
+        0.45,
+        0.9
+      ],
+      ""alphaOverLife"": [
+        [
+          0,
+          0
+        ],
+        [
+          0.04,
+          1
+        ],
+        [
+          0.96,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      ""turbulence"": 16,
+      ""turbulenceFreq"": 0.207,
+      ""swing"": 40,
+      ""windInfluence"": 40,
+      ""shape"": ""petal"",
       ""colors"": [
-        ""#3DFFB0""
+        ""#FFB7D5""
+      ]
+    }
+  ]
+}";
+
+        public const string Orbes = @"{
+  ""engine"": 2,
+  ""name"": ""Orbes"",
+  ""allowColor"": true,
+  ""layers"": [
+    {
+      ""type"": ""particles"",
+      ""count"": 9,
+      ""max"": 60,
+      ""emit"": ""area"",
+      ""wrap"": true,
+      ""life"": [
+        60,
+        120
+      ],
+      ""speed"": [
+        0,
+        6
+      ],
+      ""angle"": [
+        0,
+        360
+      ],
+      ""size"": [
+        16,
+        60
+      ],
+      ""alpha"": [
+        0.12,
+        0.3
+      ],
+      ""alphaOverLife"": [
+        [
+          0,
+          0
+        ],
+        [
+          0.05,
+          1
+        ],
+        [
+          0.95,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      ""pulse"": [
+        0.08,
+        0.08
+      ],
+      ""pulseDepth"": 0.7,
+      ""shape"": ""glow"",
+      ""colors"": [
+        ""#7FB8FF""
+      ]
+    }
+  ]
+}";
+
+        public const string Niebla = @"{
+  ""engine"": 2,
+  ""name"": ""Niebla"",
+  ""allowColor"": true,
+  ""layers"": [
+    {
+      ""type"": ""particles"",
+      ""count"": 1.7,
+      ""angle"": [
+        0,
+        0
+      ],
+      ""max"": 12,
+      ""emit"": ""area"",
+      ""wrap"": true,
+      ""life"": [
+        90,
+        150
+      ],
+      ""speed"": [
+        6,
+        18
+      ],
+      ""size"": [
+        180,
+        936
+      ],
+      ""sizeFrac"": [
+        0.504,
+        1.08
+      ],
+      ""aspect"": 2.571,
+      ""alpha"": [
+        0.1,
+        0.22
+      ],
+      ""alphaOverLife"": [
+        [
+          0,
+          0
+        ],
+        [
+          0.05,
+          1
+        ],
+        [
+          0.95,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      ""shape"": ""glow"",
+      ""colors"": [
+        ""#C8D8E8""
+      ]
+    },
+    {
+      ""type"": ""particles"",
+      ""count"": 1.0,
+      ""angle"": [
+        180,
+        180
+      ],
+      ""max"": 12,
+      ""emit"": ""area"",
+      ""wrap"": true,
+      ""life"": [
+        90,
+        150
+      ],
+      ""speed"": [
+        6,
+        18
+      ],
+      ""size"": [
+        180,
+        936
+      ],
+      ""sizeFrac"": [
+        0.504,
+        1.08
+      ],
+      ""aspect"": 2.571,
+      ""alpha"": [
+        0.1,
+        0.22
+      ],
+      ""alphaOverLife"": [
+        [
+          0,
+          0
+        ],
+        [
+          0.05,
+          1
+        ],
+        [
+          0.95,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      ""shape"": ""glow"",
+      ""colors"": [
+        ""#C8D8E8""
       ]
     }
   ]
@@ -423,9 +952,33 @@ namespace KUID.Services
             ("tormenta", Tormenta),
             ("humo", Humo),
             ("confeti", Confeti),
+            ("lluvia", Lluvia),
+            ("nieve", Nieve),
+            ("brasas", Brasas),
             ("estrellas", Estrellas),
-            ("meteoros", Meteoros),
             ("aurora", Aurora),
+            ("luciernagas", Luciernagas),
+            ("burbujas", Burbujas),
+            ("meteoros", Meteoros),
+            ("petalos", Petalos),
+            ("orbes", Orbes),
+            ("niebla", Niebla),
+        };
+
+        /// <summary>Los 11 efectos clásicos recreados con el motor v2, en el orden de la pantalla de configuración.</summary>
+        public static IReadOnlyList<(string Id, string Json)> Classics { get; } = new[]
+        {
+            ("lluvia", Lluvia),
+            ("brasas", Brasas),
+            ("nieve", Nieve),
+            ("aurora", Aurora),
+            ("estrellas", Estrellas),
+            ("luciernagas", Luciernagas),
+            ("burbujas", Burbujas),
+            ("meteoros", Meteoros),
+            ("petalos", Petalos),
+            ("orbes", Orbes),
+            ("niebla", Niebla),
         };
     }
 }

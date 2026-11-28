@@ -34,32 +34,39 @@ Ejemplos listos para copiar en `tools/fx/` (`tormenta.json`, `humo.json`, `confe
 
 | Propiedad | Por defecto | Rango | Qué hace |
 |---|---|---|---|
-| `max` | 100 | 1 – 300 | Partículas vivas a la vez en esta capa. |
-| `rate` | 30 | 0 – 400 | Partículas nuevas por segundo (se multiplica por la densidad del usuario). |
+| `max` | 100 | 1 – 300 | Tope de partículas vivas a la vez en esta capa. |
+| `rate` | 30 | 0 – 400 | **Modo goteo:** partículas nuevas por segundo (se multiplica por la densidad del usuario). |
+| `count` | 0 | 0 – 400 | **Modo población** (si es mayor que 0 sustituye a `rate`): partículas simultáneas con densidad 1 en un panel de referencia de 500 × 400. Se escala con el área del panel (de 0,1 a 4 veces) y con la densidad; se mantiene constante (al morir una, nace otra) y al empezar ya está todo lleno, repartido por el panel. Ideal para nieve, estrellas, niebla… |
 | `prewarm` | 0 | 0 – 10 | Segundos que se simulan por adelantado, para que el efecto ya esté «lleno» al aparecer. |
 | `emit` | `area` | `area`, `top`, `bottom`, `left`, `right`, `point` | De dónde nacen. Los de borde nacen justo fuera. |
 | `emitX`, `emitY` | 0.5 | 0 – 1 | Posición del emisor `point` (fracción del panel). |
 | `emitRadius` | 0 | 0 – 400 | Radio de dispersión del emisor `point`. |
-| `life` | [2, 4] | 0.05 – 30 | Segundos de vida. |
+| `life` | [2, 4] | 0.05 – 600 | Segundos de vida. Para efectos «permanentes» (estrellas, niebla), pon una vida larga y `alphaOverLife` con fundido suave al principio y al final. |
 | `speed` | [20, 60] | 0 – 800 | Velocidad inicial. |
 | `angle` | [0, 360] | −720 – 720 | Dirección inicial. |
 | `gravity` | 0 | −600 – 600 | Aceleración vertical (positiva cae, negativa sube). |
-| `wind` | 0 | −300 – 300 | Aceleración horizontal. |
+| `wind` | 0 | −300 – 300 | Aceleración horizontal propia del efecto. |
+| `windInfluence` | 60 | 0 – 400 | Cuánto empuja el **viento que el usuario elige en el panel** a esta capa, en px/s con el viento al máximo. Desplaza sin acelerar (la lluvia: 140; los pétalos: 40). |
 | `drag` | 0 | 0 – 5 | Rozamiento: frena la partícula. |
 | `turbulence` | 0 | 0 – 200 | Vaivén lateral. |
 | `turbulenceFreq` | 1 | 0.1 – 10 | Rapidez del vaivén (veces por segundo). |
 | `wrap` | false | true / false | Al salir por un lado, reaparece por el contrario en vez de morir. |
 | `spin` | [0, 0] | −720 – 720 | Giro en grados por segundo. |
 | `alignToVelocity` | false | true / false | La partícula apunta hacia donde se mueve (útil con `streak`). |
-| `size` | [2, 4] | 0.5 – 300 | Tamaño en píxeles. |
+| `size` | [2, 4] | 0.5 – 1000 | Tamaño en píxeles. |
+| `sizeFrac` | [0, 0] | 0 – 2 | Si no es [0, 0], el tamaño pasa a ser esta **fracción del ancho del panel**, acotada por `size` (que entonces actúa de mínimo y máximo). Para manchas de niebla que se adapten al panel. |
+| `aspect` | 1 | 0.2 – 6 | Ancho / alto de las formas redondas (`circle`, `glow`, `ring`, `bubble`): 1 = redondo, 2.5 = elipse alargada. |
 | `sizeOverLife` | 1 | 0 – 10 | Multiplicador del tamaño durante la vida. |
 | `alpha` | [0.6, 1] | 0 – 1 | Opacidad inicial. |
 | `alphaOverLife` | `[0, 1, 0]`* | 0 – 1 | Multiplicador de opacidad durante la vida. |
 | `colors` | `["#FFFFFF"]` | hasta 5 | Cada partícula elige uno. |
 | `colorTo` | — | — | Color hacia el que se transforma al morir. |
-| `shape` | `circle` | `circle`, `glow`, `streak`, `square`, `star`, `petal`, `ring` | Forma de dibujo. Una forma desconocida se dibuja como `circle`. |
+| `shape` | `circle` | `circle`, `glow`, `streak`, `square`, `star`, `petal`, `ring`, `bubble` | Forma de dibujo (`bubble` = aro con un destello de luz). Una forma desconocida se dibuja como `circle`. |
 | `stretch` | 0 | 0 – 30 | Largo de la estela: `size × stretch` (para `streak`). |
 | `tail` | false | true / false | En `streak`, la estela se desvanece hacia atrás (meteoros, cometas). Cuesta algo más de dibujo: úsalo con pocas partículas. |
+| `halo` | 0 | 0 – 12 | Halo suave detrás de cada partícula, en múltiplos de su tamaño (brasas, luciérnagas, estrellas). 0 = sin halo. |
+| `haloAlpha` | 0.35 | 0 – 1 | Opacidad del halo respecto a la de la partícula. |
+| `swing` | 0 | 0 – 180 | Balanceo de la rotación, en grados (±), a la frecuencia de `turbulenceFreq`. Para pétalos y hojas. |
 | `pulse` | [0, 0] | 0 – 10 | Parpadeo del brillo, en veces por segundo (cada partícula elige su ritmo). [0, 0] = sin parpadeo. |
 | `pulseDepth` | 0.4 | 0 – 1 | Cuánto baja el brillo en lo más bajo del parpadeo (0 = nada, 1 = se apaga). |
 
@@ -116,6 +123,12 @@ Destello → cortinas → partículas (en el orden de las capas) → rayos.
 - **Meteoros:** `emit: top`, `angle: [28, 42]`, `speed: [380, 640]`, `shape: streak`, `tail: true`, `alignToVelocity: true` (mira `tools/fx/meteoros.json`).
 - **Polvo flotante:** `emit: area`, `speed: [3, 10]`, `wrap: true`, `life: [20, 30]`, `alpha: [0.2, 0.4]`.
 - **Fuegos artificiales:** (próximamente: partículas que al morir sueltan otras).
+
+## Los 11 clásicos
+
+`tools/fx/` incluye los 11 efectos clásicos de KUID recreados con este formato: `lluvia`, `brasas`, `nieve`, `aurora`, `estrellas`, `luciernagas`,
+`burbujas`, `meteoros`, `petalos`, `orbes` y `niebla`. Reproducen la cantidad de elementos, los tamaños, las velocidades, el balanceo y el viento
+del motor antiguo. Sirven también de ejemplos para aprender el formato.
 
 ## Cómo probar un efecto
 

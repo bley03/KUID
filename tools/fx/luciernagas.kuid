@@ -1,0 +1,64 @@
+{
+  "engine": 2,
+  "name": "Luciérnagas",
+  "allowColor": true,
+  "layers": [
+    {
+      "type": "particles",
+      "count": 14,
+      "max": 80,
+      "emit": "area",
+      "wrap": true,
+      "life": [
+        25,
+        45
+      ],
+      "speed": [
+        4,
+        14
+      ],
+      "angle": [
+        0,
+        360
+      ],
+      "size": [
+        2.8,
+        6.0
+      ],
+      "alpha": [
+        1,
+        1
+      ],
+      "alphaOverLife": [
+        [
+          0,
+          0
+        ],
+        [
+          0.04,
+          1
+        ],
+        [
+          0.96,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "pulse": [
+        0.095,
+        0.25
+      ],
+      "pulseDepth": 0.92,
+      "turbulence": 14,
+      "turbulenceFreq": 0.3,
+      "halo": 6,
+      "haloAlpha": 0.6,
+      "colors": [
+        "#C8FF5A"
+      ]
+    }
+  ]
+}

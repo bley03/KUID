@@ -73,7 +73,7 @@ namespace KUID.Tests
             Assert.Equal(-600.0, p.Gravity, 3);
             Assert.Equal(5.0, p.Drag, 3);
             Assert.Equal(0.5, p.Size.Min, 3);
-            Assert.Equal(300.0, p.Size.Max, 3);
+            Assert.Equal(1000.0, p.Size.Max, 3);
             Assert.Equal(0.05, p.Life.Min, 3);
             Assert.Equal(10.0, p.Prewarm, 3);
             Assert.Equal(30.0, p.Stretch, 3);
@@ -246,6 +246,45 @@ namespace KUID.Tests
 
             Assert.False(FxParser.TryParse(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""curtain"", ""count"": ""cuatro"" } ] }", out _, out _, out _));
             Assert.Equal(0.046, Parse(FxSamples.Aurora, out _).SuggestedFrameSeconds, 4);   // casi inmóvil: 20 fps
+        }
+
+        [Fact]
+        public void Classic_parity_properties_are_parsed_and_clamped()
+        {
+            var p = (FxParticleLayer)Parse(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""particles"",
+                ""count"": 80, ""windInfluence"": 140, ""halo"": 99, ""haloAlpha"": 0.4, ""swing"": 40, ""sizeFrac"": [0.5, 0.2],
+                ""aspect"": 99, ""life"": 9999, ""shape"": ""bubble"" } ] }", out _).Layers[0];
+            Assert.Equal(80.0, p.Count, 3);
+            Assert.Equal(140.0, p.WindInfluence, 3);
+            Assert.Equal(12.0, p.Halo, 3);
+            Assert.Equal(0.4, p.HaloAlpha, 3);
+            Assert.Equal(40.0, p.Swing, 3);
+            Assert.Equal(0.2, p.SizeFrac.Min, 3);
+            Assert.Equal(0.5, p.SizeFrac.Max, 3);
+            Assert.Equal(6.0, p.Aspect, 3);
+            Assert.Equal(600.0, p.Life.Max, 3);
+            Assert.Equal(FxShape.Bubble, p.Shape);
+
+            var d = (FxParticleLayer)Parse(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""particles"" } ] }", out _).Layers[0];
+            Assert.Equal(0.0, d.Count, 3);                  // por defecto: modo «goteo» (rate)
+            Assert.Equal(60.0, d.WindInfluence, 3);
+            Assert.Equal(1.0, d.Aspect, 3);
+            Assert.Equal(0.0, d.Halo, 3);
+        }
+
+        [Fact]
+        public void Eleven_classics_are_valid_and_complete()
+        {
+            Assert.Equal(11, FxSamples.Classics.Count);
+            Assert.Equal(11, FxSamples.Classics.Select(c => c.Id).Distinct().Count());
+            foreach (var (id, json) in FxSamples.Classics)
+            {
+                var def = Parse(json, out int skipped);
+                Assert.Equal(0, skipped);
+                Assert.True(def.AllowColor, id + " debe aceptar el color del panel como los clásicos");
+                Assert.False(string.IsNullOrWhiteSpace(def.Name), id);
+            }
+            Assert.True(Parse(FxSamples.Aurora, out _).Behind);   // la aurora es un fondo, como la clásica
         }
 
         [Fact]

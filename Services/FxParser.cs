@@ -117,7 +117,7 @@ namespace KUID.Services
             if (!o.Num("emitX", d.EmitX, 0, 1, out double emitX)) return null;
             if (!o.Num("emitY", d.EmitY, 0, 1, out double emitY)) return null;
             if (!o.Num("emitRadius", d.EmitRadius, 0, 400, out double emitRadius)) return null;
-            if (!o.Range("life", d.Life, 0.05, 30, out FxRange life)) return null;
+            if (!o.Range("life", d.Life, 0.05, 600, out FxRange life)) return null;
             if (!o.Range("speed", d.Speed, 0, 800, out FxRange speed)) return null;
             if (!o.Range("angle", d.Angle, -720, 720, out FxRange angle)) return null;
             if (!o.Num("gravity", d.Gravity, -600, 600, out double gravity)) return null;
@@ -128,7 +128,7 @@ namespace KUID.Services
             if (!o.Bool("wrap", d.Wrap, out bool wrap)) return null;
             if (!o.Range("spin", d.Spin, -720, 720, out FxRange spin)) return null;
             if (!o.Bool("alignToVelocity", d.AlignToVelocity, out bool align)) return null;
-            if (!o.Range("size", d.Size, 0.5, 300, out FxRange size)) return null;
+            if (!o.Range("size", d.Size, 0.5, 1000, out FxRange size)) return null;
             if (!o.Curve("sizeOverLife", d.SizeOverLife, 0, 10, out FxCurve sizeCurve)) return null;
             if (!o.Range("alpha", d.Alpha, 0, 1, out FxRange alpha)) return null;
             if (!o.Curve("alphaOverLife", d.AlphaOverLife, 0, 1, out FxCurve alphaCurve)) return null;
@@ -136,6 +136,13 @@ namespace KUID.Services
             if (!o.Bool("tail", d.Tail, out bool tail)) return null;
             if (!o.Range("pulse", d.Pulse, 0, 10, out FxRange pulse)) return null;
             if (!o.Num("pulseDepth", d.PulseDepth, 0, 1, out double pulseDepth)) return null;
+            if (!o.Num("count", d.Count, 0, 400, out double count)) return null;
+            if (!o.Num("windInfluence", d.WindInfluence, 0, 400, out double windInfluence)) return null;
+            if (!o.Num("halo", d.Halo, 0, 12, out double halo)) return null;
+            if (!o.Num("haloAlpha", d.HaloAlpha, 0, 1, out double haloAlpha)) return null;
+            if (!o.Num("swing", d.Swing, 0, 180, out double swing)) return null;
+            if (!o.Range("sizeFrac", d.SizeFrac, 0, 2, out FxRange sizeFrac)) return null;
+            if (!o.Num("aspect", d.Aspect, 0.2, 6, out double aspect)) return null;
 
             // Valores tolerantes: un nombre desconocido (p. ej. una forma de una versión futura) cae al valor por defecto.
             FxEmitter emitter = ParseEnum(o.Str("emit"), FxEmitter.Area);
@@ -154,7 +161,9 @@ namespace KUID.Services
                 Spin = spin, AlignToVelocity = align,
                 Size = size, SizeOverLife = sizeCurve, Alpha = alpha, AlphaOverLife = alphaCurve,
                 Colors = colors, ColorTo = colorTo, Shape = shape, Stretch = stretch, Tail = tail,
-                Pulse = pulse, PulseDepth = pulseDepth
+                Pulse = pulse, PulseDepth = pulseDepth,
+                Count = count, WindInfluence = windInfluence, Halo = halo, HaloAlpha = haloAlpha, Swing = swing,
+                SizeFrac = sizeFrac, Aspect = aspect
             };
         }
 

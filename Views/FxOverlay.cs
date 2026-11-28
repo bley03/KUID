@@ -266,7 +266,7 @@ namespace KUID.Views
                 ref readonly FxSprite s = ref sprites[i];
                 int lv = Level(s.Alpha * b);
                 if (lv == 0) continue;
-                DrawSprite(dc, in s, _colorOverride ?? new FxColor(s.R, s.G, s.B), lv, s.Size * size);
+                DrawSprite(dc, in s, _colorOverride ?? new FxColor(s.R, s.G, s.B), lv, s.Size * size, s.Alpha * b);
             }
 
             // 4) Rayos
@@ -402,25 +402,43 @@ namespace KUID.Views
             return g;
         }
 
-        private void DrawSprite(DrawingContext dc, in FxSprite s, FxColor color, int level, double size)
+        private void DrawSprite(DrawingContext dc, in FxSprite s, FxColor color, int level, double size, double alpha)
         {
             var center = new Point(s.X, s.Y);
             double dx = Math.Cos(s.Rotation), dy = Math.Sin(s.Rotation);
+            double rx = Math.Max(0.5, size / 2);                                   // semieje horizontal
+            double ry = s.Aspect > 0.01 ? Math.Max(0.5, rx / s.Aspect) : rx;       // semieje vertical (aspect = ancho / alto)
+
+            if (s.Halo > 0)
+            {
+                // Halo suave detrás de la partícula (brasas, luciérnagas, estrellas…).
+                int hl = Level(alpha * s.HaloAlpha);
+                if (hl > 0)
+                {
+                    double hr = Math.Max(1.0, size * s.Halo / 2);
+                    dc.DrawEllipse(Glow(color, hl), null, center, hr, hr * ry / rx);
+                }
+            }
 
             switch (s.Shape)
             {
                 case FxShape.Glow:
-                {
-                    double r = Math.Max(1.0, size / 2);
-                    dc.DrawEllipse(Glow(color, level), null, center, r, r);
+                    dc.DrawEllipse(Glow(color, level), null, center, Math.Max(1.0, rx), Math.Max(1.0, ry));
                     break;
-                }
+
                 case FxShape.Ring:
+                    dc.DrawEllipse(null, PenFor(color, level, Math.Max(1.0, size * 0.12), PenLineCap.Flat), center, rx, ry);
+                    break;
+
+                case FxShape.Bubble:
                 {
-                    double r = Math.Max(1.0, size / 2);
-                    dc.DrawEllipse(null, PenFor(color, level, Math.Max(1.0, size * 0.12), PenLineCap.Flat), center, r, r);
+                    // Aro fino y un destello de luz arriba a la izquierda.
+                    dc.DrawEllipse(null, PenFor(color, level, 1.0, PenLineCap.Round), center, rx, rx);
+                    double hr = rx * 0.18 + 0.4;
+                    dc.DrawEllipse(Solid(color, level), null, new Point(s.X - rx * 0.35, s.Y - rx * 0.35), hr, hr);
                     break;
                 }
+
                 case FxShape.Streak:
                 {
                     // La cabeza está en la posición de la partícula y la estela queda detrás (según su dirección).
@@ -439,6 +457,7 @@ namespace KUID.Views
                     else dc.DrawLine(PenFor(color, level, thick, PenLineCap.Round), tail, center);
                     break;
                 }
+
                 case FxShape.Square:
                 {
                     // Una pastilla que gira: se dibuja como una línea gruesa de extremos planos (sin transformaciones).
@@ -450,14 +469,18 @@ namespace KUID.Views
                     dc.DrawLine(PenFor(color, level, Math.Max(1.0, size * 0.9 * flutter), PenLineCap.Flat), a, c);
                     break;
                 }
+
                 case FxShape.Petal:
                 {
-                    double len = size * 0.9;
+                    // Una cápsula de largo «size» y grosor 0,55 × «size» (la elipse 1 : 0,55 del motor antiguo, sin transformaciones).
+                    double thick = Math.Max(1.0, size * 0.55);
+                    double len = Math.Max(0.0, size - thick);
                     var a = new Point(s.X - dx * len / 2, s.Y - dy * len / 2);
                     var c = new Point(s.X + dx * len / 2, s.Y + dy * len / 2);
-                    dc.DrawLine(PenFor(color, level, Math.Max(1.0, size * 0.55), PenLineCap.Round), a, c);
+                    dc.DrawLine(PenFor(color, level, thick, PenLineCap.Round), a, c);
                     break;
                 }
+
                 case FxShape.Star:
                 {
                     // Destello en cruz: dos líneas que se cortan en el centro.
@@ -467,12 +490,10 @@ namespace KUID.Views
                     dc.DrawLine(pen, new Point(s.X + dy * half, s.Y - dx * half), new Point(s.X - dy * half, s.Y + dx * half));
                     break;
                 }
+
                 default:   // Circle
-                {
-                    double r = Math.Max(0.5, size / 2);
-                    dc.DrawEllipse(Solid(color, level), null, center, r, r);
+                    dc.DrawEllipse(Solid(color, level), null, center, rx, ry);
                     break;
-                }
             }
         }
 
@@ -546,8 +567,9 @@ namespace KUID.Views
             byte r = Quantize(c.R), g = Quantize(c.G), bl = Quantize(c.B);
             byte a = AlphaByte(level);
             var brush = new RadialGradientBrush();   // centro (0,5; 0,5) y radio 0,5 por defecto: llena la elipse que se dibuja
+            // Mismo perfil que el halo del motor antiguo: centro opaco, codo hacia el 43 % a un tercio del radio y borde transparente.
             brush.GradientStops.Add(new GradientStop(Color.FromArgb(a, r, g, bl), 0.0));
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(a * 0.45), r, g, bl), 0.5));
+            brush.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(a * 110 / 255), r, g, bl), 0.35));
             brush.GradientStops.Add(new GradientStop(Color.FromArgb(0, r, g, bl), 1.0));
             brush.Freeze();
             _glow[key] = brush;

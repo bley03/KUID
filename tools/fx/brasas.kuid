@@ -1,0 +1,60 @@
+{
+  "engine": 2,
+  "name": "Brasas flotantes",
+  "allowColor": true,
+  "layers": [
+    {
+      "type": "particles",
+      "count": 40,
+      "max": 220,
+      "emit": "bottom",
+      "life": [
+        2,
+        6
+      ],
+      "speed": [
+        25,
+        70
+      ],
+      "angle": [
+        262,
+        278
+      ],
+      "size": [
+        1.8,
+        5.6
+      ],
+      "alpha": [
+        0.85,
+        0.85
+      ],
+      "alphaOverLife": [
+        [
+          0,
+          1
+        ],
+        [
+          0.6,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "pulse": [
+        1.6,
+        1.6
+      ],
+      "pulseDepth": 0.18,
+      "turbulence": 10,
+      "turbulenceFreq": 0.318,
+      "windInfluence": 30,
+      "halo": 3.4,
+      "haloAlpha": 0.4,
+      "colors": [
+        "#FF8A3D"
+      ]
+    }
+  ]
+}

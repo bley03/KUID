@@ -1,0 +1,60 @@
+{
+  "engine": 2,
+  "name": "Nieve suave",
+  "allowColor": true,
+  "layers": [
+    {
+      "type": "particles",
+      "count": 57,
+      "max": 220,
+      "emit": "top",
+      "wrap": true,
+      "life": [
+        50,
+        80
+      ],
+      "speed": [
+        18,
+        50
+      ],
+      "angle": [
+        80,
+        100
+      ],
+      "size": [
+        2.4,
+        6.8
+      ],
+      "alpha": [
+        0.4,
+        0.9
+      ],
+      "alphaOverLife": [
+        [
+          0,
+          0
+        ],
+        [
+          0.04,
+          1
+        ],
+        [
+          0.96,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "turbulence": 14,
+      "turbulenceFreq": 0.239,
+      "windInfluence": 45,
+      "halo": 2.6,
+      "haloAlpha": 0.28,
+      "colors": [
+        "#FFFFFF"
+      ]
+    }
+  ]
+}

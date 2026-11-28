@@ -1,0 +1,115 @@
+{
+  "engine": 2,
+  "name": "Niebla",
+  "allowColor": true,
+  "layers": [
+    {
+      "type": "particles",
+      "count": 1.7,
+      "angle": [
+        0,
+        0
+      ],
+      "max": 12,
+      "emit": "area",
+      "wrap": true,
+      "life": [
+        90,
+        150
+      ],
+      "speed": [
+        6,
+        18
+      ],
+      "size": [
+        180,
+        936
+      ],
+      "sizeFrac": [
+        0.504,
+        1.08
+      ],
+      "aspect": 2.571,
+      "alpha": [
+        0.1,
+        0.22
+      ],
+      "alphaOverLife": [
+        [
+          0,
+          0
+        ],
+        [
+          0.05,
+          1
+        ],
+        [
+          0.95,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "shape": "glow",
+      "colors": [
+        "#C8D8E8"
+      ]
+    },
+    {
+      "type": "particles",
+      "count": 1.0,
+      "angle": [
+        180,
+        180
+      ],
+      "max": 12,
+      "emit": "area",
+      "wrap": true,
+      "life": [
+        90,
+        150
+      ],
+      "speed": [
+        6,
+        18
+      ],
+      "size": [
+        180,
+        936
+      ],
+      "sizeFrac": [
+        0.504,
+        1.08
+      ],
+      "aspect": 2.571,
+      "alpha": [
+        0.1,
+        0.22
+      ],
+      "alphaOverLife": [
+        [
+          0,
+          0
+        ],
+        [
+          0.05,
+          1
+        ],
+        [
+          0.95,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "shape": "glow",
+      "colors": [
+        "#C8D8E8"
+      ]
+    }
+  ]
+}

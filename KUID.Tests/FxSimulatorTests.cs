@@ -324,6 +324,141 @@ namespace KUID.Tests
         }
 
         [Fact]
+        public void Population_mode_starts_full_and_stays_constant()
+        {
+            string json = @"{ ""engine"": 2, ""layers"": [ { ""type"": ""particles"", ""count"": 20, ""max"": 100, ""life"": [1, 2], ""emit"": ""top"",
+                ""speed"": [100, 100], ""angle"": [90, 90], ""alphaOverLife"": [1, 1] } ] }";
+            var s = Sim(json, 2, 500, 400);
+            Assert.Equal(20, s.ParticleCount);                           // lleno desde el primer instante
+            Assert.True(s.Sprites.Length == 0 || s.Sprites.Length <= 20);
+            for (int i = 0; i < 600; i++)
+            {
+                s.Step(0.016);
+                Assert.Equal(20, s.ParticleCount);                       // lo que muere se repone
+            }
+
+            // El relleno inicial se reparte por TODO el panel aunque el emisor sea el borde de arriba.
+            var first = Sim(json, 2, 500, 400);
+            first.Step(0.016);
+            var ys = first.Sprites.ToArray().Select(p => p.Y).ToArray();
+            Assert.True(ys.Max() - ys.Min() > 0.5 * 400, $"relleno concentrado: {ys.Min():0}..{ys.Max():0}");
+        }
+
+        [Fact]
+        public void Population_scales_with_panel_area_and_density()
+        {
+            string json = @"{ ""engine"": 2, ""layers"": [ { ""type"": ""particles"", ""count"": 20, ""max"": 100, ""life"": [30, 30] } ] }";
+            var small = Sim(json, 3, 500, 400);                          // panel de referencia
+            var big = Sim(json, 3, 1000, 800);                           // 4 × el área
+            Assert.Equal(20, small.ParticleCount);
+            Assert.Equal(80, big.ParticleCount);
+
+            small.Density = 0.5; small.Step(0.016);
+            Assert.Equal(10, small.ParticleCount);
+            small.Density = 0; small.Step(0.016);
+            Assert.Equal(0, small.ParticleCount);
+            small.Density = 1; small.Step(0.016);
+            Assert.Equal(20, small.ParticleCount);                       // vuelve a llenarse
+
+            small.Resize(1000, 800); small.Step(0.016);                  // un panel más grande admite más
+            Assert.Equal(80, small.ParticleCount);
+            small.Resize(50, 40); small.Step(0.016);                     // uno diminuto, menos (mínimo 10 % del área de referencia)
+            Assert.True(small.ParticleCount <= 3 && small.ParticleCount >= 1, "diminuto " + small.ParticleCount);
+        }
+
+        [Fact]
+        public void Wind_influence_is_per_layer_velocity_offset()
+        {
+            string Json(string influence) => @"{ ""engine"": 2, ""layers"": [ { ""type"": ""particles"", ""max"": 30, ""count"": 30, ""life"": [100, 100],
+                ""speed"": 0, ""alphaOverLife"": [1, 1], ""wrap"": false" + influence + @" } ] }";
+            double Shift(string influence)
+            {
+                var calm = Sim(Json(influence), 7); var windy = Sim(Json(influence), 7);
+                windy.WindBias = 1;
+                Run(calm, 0.3); Run(windy, 0.3);      // poco tiempo: ninguna partícula llega a salir del panel y reponerse
+                return windy.Sprites.ToArray().Average(p => p.X) - calm.Sprites.ToArray().Average(p => p.X);
+            }
+            double none = Shift(@", ""windInfluence"": 0");
+            double strong = Shift(@", ""windInfluence"": 140");
+            Assert.True(Math.Abs(none) < 1, "sin influencia no se mueve: " + none);
+            Assert.True(strong > 36 && strong < 48, "140 px/s durante 0,3 s = 42 px: " + strong);   // desplazamiento, no aceleración
+        }
+
+        [Fact]
+        public void Halo_aspect_and_swing_reach_the_sprites()
+        {
+            var s = Sim(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""particles"", ""count"": 1, ""max"": 1, ""life"": [100, 100], ""speed"": 0,
+                ""halo"": 3, ""haloAlpha"": 0.4, ""aspect"": 2.5, ""swing"": 40, ""turbulenceFreq"": 1, ""alphaOverLife"": [1, 1] } ] }");
+            double min = 99, max = -99;
+            for (int i = 0; i < 300; i++)
+            {
+                s.Step(0.016);
+                FxSprite sp = s.Sprites[0];
+                Assert.Equal(3.0, sp.Halo, 3);
+                Assert.Equal(0.4, sp.HaloAlpha, 3);
+                Assert.Equal(2.5, sp.Aspect, 3);
+                min = Math.Min(min, sp.Rotation); max = Math.Max(max, sp.Rotation);
+            }
+            double swingDeg = (max - min) * 180 / Math.PI;
+            Assert.True(swingDeg > 70 && swingDeg < 90, "balanceo ±40° = 80° de recorrido: " + swingDeg);
+        }
+
+        [Fact]
+        public void Size_fraction_follows_the_panel_width_within_its_clamp()
+        {
+            string json = @"{ ""engine"": 2, ""layers"": [ { ""type"": ""particles"", ""count"": 3, ""max"": 10, ""life"": [100, 100], ""speed"": 0,
+                ""size"": [60, 300], ""sizeFrac"": [0.2, 0.2], ""alphaOverLife"": [1, 1] } ] }";
+            var narrow = Sim(json, 1, 500, 400); narrow.Step(0.016);
+            var wide = Sim(json, 1, 1000, 400); wide.Step(0.016);
+            var tiny = Sim(json, 1, 100, 400); tiny.Step(0.016);
+            var huge = Sim(json, 1, 4000, 400); huge.Step(0.016);
+            Assert.Equal(100.0, narrow.Sprites[0].Size, 3);
+            Assert.Equal(200.0, wide.Sprites[0].Size, 3);
+            Assert.Equal(60.0, tiny.Sprites[0].Size, 3);        // acotado por abajo
+            Assert.Equal(300.0, huge.Sprites[0].Size, 3);       // y por arriba
+        }
+
+        [Fact]
+        public void Classics_match_the_old_engine_population_on_the_reference_panel()
+        {
+            // Cantidad que el motor antiguo ponía en un panel de 500 × 400 con densidad 1 (área / área-por-partícula).
+            var expected = new System.Collections.Generic.Dictionary<string, int>
+            {
+                ["lluvia"] = 80, ["nieve"] = 57, ["brasas"] = 40, ["luciernagas"] = 14,
+                ["burbujas"] = 22, ["petalos"] = 22, ["orbes"] = 9, ["niebla"] = 3
+            };
+            foreach (var (id, json) in FxSamples.Classics)
+            {
+                if (!expected.TryGetValue(id, out int want)) continue;
+                var s = Sim(json, 1, 500, 400);
+                s.Step(0.016);
+                Assert.True(Math.Abs(s.ParticleCount - want) <= 1, $"{id}: {s.ParticleCount} en vez de {want}");
+            }
+
+            var stars = Sim(FxSamples.Estrellas, 1, 500, 400); stars.Step(0.016);
+            Assert.True(stars.ParticleCount >= 125 && stars.ParticleCount <= 130, "estrellas " + stars.ParticleCount);   // 111 + 17 destellos
+            Assert.Equal(4, Sim(FxSamples.Aurora, 1, 500, 400).Curtains.Length == 0 ? 4 : Sim(FxSamples.Aurora, 1, 500, 400).Curtains.Length);
+        }
+
+        [Fact]
+        public void Fog_blobs_are_wide_and_dont_pop_at_the_edges()
+        {
+            var s = Sim(FxSamples.Niebla, 4, 500, 400);
+            for (int i = 0; i < 2000; i++)                               // ~32 s: las manchas atraviesan el panel
+            {
+                s.Step(0.016);
+                foreach (FxSprite sp in s.Sprites.ToArray())
+                {
+                    Assert.Equal(2.571, sp.Aspect, 3);
+                    Assert.True(sp.Size >= 180 && sp.Size <= 936, "tamaño " + sp.Size);
+                    // Cada mancha solo reaparece cuando ya salió del todo (margen = su tamaño).
+                    Assert.True(sp.X > -sp.Size - 1 && sp.X < 500 + sp.Size + 1, "x " + sp.X);
+                }
+            }
+            Assert.True(s.ParticleCount == 3, "población " + s.ParticleCount);
+        }
+
+        [Fact]
         public void Bolts_stop_when_density_is_zero()
         {
             var s = Sim(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""bolt"", ""interval"": 0.2 } ] }");

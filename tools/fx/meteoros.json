@@ -5,8 +5,8 @@
   "layers": [
     {
       "type": "particles",
-      "max": 6,
       "rate": 0.5,
+      "max": 10,
       "emit": "top",
       "life": [
         0.9,
@@ -50,8 +50,9 @@
           0
         ]
       ],
+      "halo": 5.5,
+      "haloAlpha": 0.6,
       "colors": [
-        "#DDEBFF",
         "#FFFFFF"
       ]
     }

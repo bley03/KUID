@@ -1,0 +1,59 @@
+{
+  "engine": 2,
+  "name": "Burbujas",
+  "allowColor": true,
+  "layers": [
+    {
+      "type": "particles",
+      "count": 22,
+      "max": 120,
+      "emit": "bottom",
+      "wrap": true,
+      "life": [
+        30,
+        60
+      ],
+      "speed": [
+        14,
+        48
+      ],
+      "angle": [
+        266.5,
+        273.5
+      ],
+      "size": [
+        5,
+        18
+      ],
+      "alpha": [
+        0.3,
+        0.6
+      ],
+      "alphaOverLife": [
+        [
+          0,
+          0
+        ],
+        [
+          0.04,
+          1
+        ],
+        [
+          0.96,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "turbulence": 9,
+      "turbulenceFreq": 0.191,
+      "windInfluence": 20,
+      "shape": "bubble",
+      "colors": [
+        "#9FD8FF"
+      ]
+    }
+  ]
+}

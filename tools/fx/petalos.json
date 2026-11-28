@@ -1,0 +1,60 @@
+{
+  "engine": 2,
+  "name": "Pétalos",
+  "allowColor": true,
+  "layers": [
+    {
+      "type": "particles",
+      "count": 22,
+      "max": 120,
+      "emit": "top",
+      "wrap": true,
+      "life": [
+        40,
+        80
+      ],
+      "speed": [
+        20,
+        46
+      ],
+      "angle": [
+        80,
+        100
+      ],
+      "size": [
+        4.8,
+        10.4
+      ],
+      "alpha": [
+        0.45,
+        0.9
+      ],
+      "alphaOverLife": [
+        [
+          0,
+          0
+        ],
+        [
+          0.04,
+          1
+        ],
+        [
+          0.96,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "turbulence": 16,
+      "turbulenceFreq": 0.207,
+      "swing": 40,
+      "windInfluence": 40,
+      "shape": "petal",
+      "colors": [
+        "#FFB7D5"
+      ]
+    }
+  ]
+}

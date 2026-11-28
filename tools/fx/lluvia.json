@@ -1,0 +1,44 @@
+{
+  "engine": 2,
+  "name": "Lluvia neón",
+  "allowColor": true,
+  "layers": [
+    {
+      "type": "particles",
+      "count": 80,
+      "max": 220,
+      "emit": "top",
+      "life": [
+        5,
+        5
+      ],
+      "speed": [
+        382,
+        622
+      ],
+      "angle": [
+        93.5,
+        96.7
+      ],
+      "size": [
+        1.0,
+        1.6
+      ],
+      "stretch": 11,
+      "shape": "streak",
+      "alignToVelocity": true,
+      "alpha": [
+        0.25,
+        0.6
+      ],
+      "alphaOverLife": [
+        1,
+        1
+      ],
+      "colors": [
+        "#8FB8FF"
+      ],
+      "windInfluence": 140
+    }
+  ]
+}

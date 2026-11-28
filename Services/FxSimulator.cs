@@ -10,6 +10,7 @@ namespace KUID.Services
         public byte R, G, B;
         public FxShape Shape;
         public bool Tail;
+        public double Halo, HaloAlpha, Aspect;
     }
 
     public readonly record struct FxPoint(double X, double Y);
@@ -57,7 +58,7 @@ namespace KUID.Services
         private const double Margin = 60;        // fuera de la pantalla, las partículas siguen vivas hasta pasar este margen
         private const double SpawnInset = 10;    // los emisores de borde nacen justo fuera del borde
         private const int MaxBoltsAlive = 3;
-        private const double WindBiasAccel = 150;   // px/s² con el viento del usuario al máximo (±1)
+        private const double ReferenceArea = 500.0 * 400.0;   // panel de referencia del modo «población»
 
         private struct Particle
         {
@@ -167,7 +168,10 @@ namespace KUID.Services
             {
                 _prewarmed = true;   // «precalentar»: que el efecto ya esté poblado al aparecer (niebla, humo…)
                 foreach (ParticleState s in _particleLayers)
-                    for (double t = 0; t < s.Layer.Prewarm; t += SubStep) AdvanceParticles(s, SubStep);
+                {
+                    if (s.Layer.Count > 0) AdvanceParticles(s, 0.0);   // modo población: se llena de golpe
+                    else for (double t = 0; t < s.Layer.Prewarm; t += SubStep) AdvanceParticles(s, SubStep);
+                }
                 BuildSprites();
             }
         }
@@ -204,6 +208,7 @@ namespace KUID.Services
             FxParticleLayer L = s.Layer;
             Particle[] items = s.Items;
 
+            int deaths = 0;
             for (int i = s.Count - 1; i >= 0; i--)
             {
                 ref Particle p = ref items[i];
@@ -213,22 +218,36 @@ namespace KUID.Services
                 if (!dead)
                 {
                     if (L.Drag > 0) { double f = Math.Exp(-L.Drag * h); p.VX *= f; p.VY *= f; }
-                    p.VX += (L.Wind + _windBias * WindBiasAccel) * h;
+                    p.VX += L.Wind * h;
                     p.VY += L.Gravity * h;
-                    p.X += p.VX * h;
+                    p.X += (p.VX + _windBias * L.WindInfluence) * h;   // el viento del usuario desplaza sin acelerar (como el motor antiguo)
                     p.Y += p.VY * h;
                     if (L.Turbulence > 0) p.X += Math.Sin(p.Age * 2 * Math.PI * L.TurbulenceFreq + p.Phase) * L.Turbulence * h;
                     p.Rot += p.Spin * h;
 
+                    double m = Math.Max(Margin, p.Size0);   // las partículas grandes (niebla) salen del todo antes de reaparecer
                     if (L.Wrap)
                     {
-                        p.X = Wrap(p.X, -Margin, _w + Margin);
-                        p.Y = Wrap(p.Y, -Margin, _h + Margin);
+                        p.X = Wrap(p.X, -m, _w + m);
+                        p.Y = Wrap(p.Y, -m, _h + m);
                     }
-                    else if (p.X < -Margin || p.X > _w + Margin || p.Y < -Margin || p.Y > _h + Margin) dead = true;
+                    else if (p.X < -m || p.X > _w + m || p.Y < -m || p.Y > _h + m) dead = true;
                 }
 
-                if (dead) { items[i] = items[s.Count - 1]; s.Count--; }
+                if (dead) { items[i] = items[s.Count - 1]; s.Count--; deaths++; }
+            }
+
+            if (L.Count > 0)
+            {
+                // Modo población: se mantiene el número objetivo. Lo que muere se repone por el borde del emisor; lo que falta
+                // por otra causa (primera vez, panel más grande, más densidad) aparece repartido por todo el panel.
+                int target = PopulationTarget(L);
+                if (s.Count > target) s.Count = target;
+                int need = target - s.Count;
+                int respawns = Math.Min(deaths, need);
+                for (int i = 0; i < need; i++) Spawn(s, initial: i >= respawns);
+                s.Accumulator = 0;
+                return;
             }
 
             double rate = L.Rate * _density;
@@ -241,6 +260,13 @@ namespace KUID.Services
             }
         }
 
+        private int PopulationTarget(FxParticleLayer L)
+        {
+            if (_density <= 0) return 0;
+            double area = Math.Clamp(_w * _h / ReferenceArea, 0.1, 4.0);
+            return Math.Clamp((int)Math.Round(L.Count * area * _density), 1, L.Max);
+        }
+
         private static double Wrap(double v, double min, double max)
         {
             double span = max - min;
@@ -250,11 +276,11 @@ namespace KUID.Services
             return min + r;
         }
 
-        private void Spawn(ParticleState s)
+        private void Spawn(ParticleState s, bool initial = false)
         {
             FxParticleLayer L = s.Layer;
             double x, y;
-            switch (L.Emitter)
+            switch (initial ? FxEmitter.Area : L.Emitter)
             {
                 case FxEmitter.Top:    x = _rng.NextDouble() * _w; y = -SpawnInset; break;
                 case FxEmitter.Bottom: x = _rng.NextDouble() * _w; y = _h + SpawnInset; break;
@@ -280,7 +306,9 @@ namespace KUID.Services
             p.VY = Math.Sin(angle) * speed;
             p.Age = 0;
             p.Life = L.Life.Lerp(_rng.NextDouble());
-            p.Size0 = L.Size.Lerp(_rng.NextDouble());
+            p.Size0 = L.SizeFrac.Max > 0
+                ? Math.Clamp(_w * L.SizeFrac.Lerp(_rng.NextDouble()), L.Size.Min, L.Size.Max)
+                : L.Size.Lerp(_rng.NextDouble());
             p.Alpha0 = L.Alpha.Lerp(_rng.NextDouble());
             p.Spin = L.Spin.Lerp(_rng.NextDouble()) * Math.PI / 180.0;
             p.Rot = L.AlignToVelocity ? 0 : _rng.NextDouble() * 2 * Math.PI;
@@ -288,6 +316,7 @@ namespace KUID.Services
             p.PulseRate = L.Pulse.Max > 0 ? L.Pulse.Lerp(_rng.NextDouble()) : 0;   // sin parpadeo no se gasta ni un número aleatorio
             p.C0 = L.Colors[_rng.Next(L.Colors.Count)];
             p.C1 = L.ColorTo ?? p.C0;
+            if (initial) p.Age = _rng.NextDouble() * p.Life;   // el relleno inicial no muere todo a la vez
         }
 
         // ── Rayos ──────────────────────────────────────────────────────────────
@@ -359,9 +388,12 @@ namespace KUID.Services
 
                     ref FxSprite sp = ref _sprites[k++];
                     sp.X = p.X; sp.Y = p.Y; sp.Size = size; sp.Alpha = alpha;
-                    sp.Rotation = L.AlignToVelocity ? Math.Atan2(p.VY, p.VX) : p.Rot;
+                    sp.Rotation = L.AlignToVelocity
+                        ? Math.Atan2(p.VY, p.VX)
+                        : p.Rot + (L.Swing > 0 ? L.Swing * Math.PI / 180.0 * Math.Sin(2 * Math.PI * L.TurbulenceFreq * p.Age + p.Phase) : 0);
                     sp.Stretch = L.Stretch;
                     sp.Tail = L.Tail;
+                    sp.Halo = L.Halo; sp.HaloAlpha = L.HaloAlpha; sp.Aspect = L.Aspect;
                     sp.Shape = L.Shape;
                     sp.R = Mix(p.C0.R, p.C1.R, t);
                     sp.G = Mix(p.C0.G, p.C1.G, t);
