@@ -1,0 +1,59 @@
+{
+  "engine": 2,
+  "name": "Meteoros",
+  "allowColor": true,
+  "layers": [
+    {
+      "type": "particles",
+      "max": 6,
+      "rate": 0.5,
+      "emit": "top",
+      "life": [
+        0.9,
+        1.5
+      ],
+      "speed": [
+        380,
+        640
+      ],
+      "angle": [
+        28,
+        42
+      ],
+      "size": [
+        1.4,
+        2.2
+      ],
+      "stretch": 22,
+      "shape": "streak",
+      "tail": true,
+      "alignToVelocity": true,
+      "alpha": [
+        0.75,
+        1
+      ],
+      "alphaOverLife": [
+        [
+          0,
+          0
+        ],
+        [
+          0.1,
+          1
+        ],
+        [
+          0.8,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "colors": [
+        "#DDEBFF",
+        "#FFFFFF"
+      ]
+    }
+  ]
+}

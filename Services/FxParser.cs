@@ -84,7 +84,8 @@ namespace KUID.Services
                 layers = CapTotalParticles(layers);
                 string name = Clean(root.Str("name"), MaxNameLength);
                 bool behind = root.Bool("behind", false, out bool b) && b;   // valor no booleano → se ignora
-                definition = new FxDefinition(name, layers, behind);
+                bool allowColor = root.Bool("allowColor", false, out bool ac) && ac;
+                definition = new FxDefinition(name, layers, behind, allowColor);
                 return true;
             }
             catch (JsonException ex)
@@ -130,6 +131,9 @@ namespace KUID.Services
             if (!o.Range("alpha", d.Alpha, 0, 1, out FxRange alpha)) return null;
             if (!o.Curve("alphaOverLife", d.AlphaOverLife, 0, 1, out FxCurve alphaCurve)) return null;
             if (!o.Num("stretch", d.Stretch, 0, 30, out double stretch)) return null;
+            if (!o.Bool("tail", d.Tail, out bool tail)) return null;
+            if (!o.Range("pulse", d.Pulse, 0, 10, out FxRange pulse)) return null;
+            if (!o.Num("pulseDepth", d.PulseDepth, 0, 1, out double pulseDepth)) return null;
 
             // Valores tolerantes: un nombre desconocido (p. ej. una forma de una versión futura) cae al valor por defecto.
             FxEmitter emitter = ParseEnum(o.Str("emit"), FxEmitter.Area);
@@ -157,7 +161,8 @@ namespace KUID.Services
                 Gravity = gravity, Wind = wind, Drag = drag, Turbulence = turbulence, TurbulenceFreq = turbulenceFreq, Wrap = wrap,
                 Spin = spin, AlignToVelocity = align,
                 Size = size, SizeOverLife = sizeCurve, Alpha = alpha, AlphaOverLife = alphaCurve,
-                Colors = colors, ColorTo = colorTo, Shape = shape, Stretch = stretch
+                Colors = colors, ColorTo = colorTo, Shape = shape, Stretch = stretch, Tail = tail,
+                Pulse = pulse, PulseDepth = pulseDepth
             };
         }
 

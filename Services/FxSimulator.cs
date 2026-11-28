@@ -9,6 +9,7 @@ namespace KUID.Services
         public double X, Y, Size, Rotation, Alpha, Stretch;
         public byte R, G, B;
         public FxShape Shape;
+        public bool Tail;
     }
 
     public readonly record struct FxPoint(double X, double Y);
@@ -50,7 +51,7 @@ namespace KUID.Services
 
         private struct Particle
         {
-            public double X, Y, VX, VY, Age, Life, Size0, Alpha0, Rot, Spin, Phase;
+            public double X, Y, VX, VY, Age, Life, Size0, Alpha0, Rot, Spin, Phase, PulseRate;
             public FxColor C0, C1;
         }
 
@@ -243,6 +244,7 @@ namespace KUID.Services
             p.Spin = L.Spin.Lerp(_rng.NextDouble()) * Math.PI / 180.0;
             p.Rot = L.AlignToVelocity ? 0 : _rng.NextDouble() * 2 * Math.PI;
             p.Phase = _rng.NextDouble() * 2 * Math.PI;
+            p.PulseRate = L.Pulse.Max > 0 ? L.Pulse.Lerp(_rng.NextDouble()) : 0;   // sin parpadeo no se gasta ni un número aleatorio
             p.C0 = L.Colors[_rng.Next(L.Colors.Count)];
             p.C1 = L.ColorTo ?? p.C0;
         }
@@ -307,7 +309,10 @@ namespace KUID.Services
                 {
                     ref Particle p = ref s.Items[i];
                     double t = p.Life > 0 ? Math.Min(1.0, p.Age / p.Life) : 1.0;
-                    double alpha = Math.Clamp(p.Alpha0 * L.AlphaOverLife.Eval(t), 0, 1);
+                    double alpha = p.Alpha0 * L.AlphaOverLife.Eval(t);
+                    if (p.PulseRate > 0)   // parpadeo: el brillo oscila entre (1 − profundidad) y 1
+                        alpha *= 1.0 - L.PulseDepth * (0.5 - 0.5 * Math.Sin(2 * Math.PI * p.PulseRate * p.Age + p.Phase));
+                    alpha = Math.Clamp(alpha, 0, 1);
                     double size = p.Size0 * L.SizeOverLife.Eval(t);
                     if (alpha < 0.002 || size < 0.05) continue;   // invisibles: no se dibujan
 
@@ -315,6 +320,7 @@ namespace KUID.Services
                     sp.X = p.X; sp.Y = p.Y; sp.Size = size; sp.Alpha = alpha;
                     sp.Rotation = L.AlignToVelocity ? Math.Atan2(p.VY, p.VX) : p.Rot;
                     sp.Stretch = L.Stretch;
+                    sp.Tail = L.Tail;
                     sp.Shape = L.Shape;
                     sp.R = Mix(p.C0.R, p.C1.R, t);
                     sp.G = Mix(p.C0.G, p.C1.G, t);

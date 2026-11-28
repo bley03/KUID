@@ -12,6 +12,7 @@ Ejemplos listos para copiar en `tools/fx/` (`tormenta.json`, `humo.json`, `confe
 ```
 
 - `engine` es obligatorio y debe valer **2**.
+- `allowColor` (opcional, `true` / `false`, por defecto `false`): si es `true`, el **color que el usuario elija en el panel** sustituye todos los colores del efecto. Déjalo en `false` en los efectos multicolor (confeti, tormenta…) para que no se aplasten a un solo tono.
 - `behind` (opcional, `true` / `false`): `true` dibuja el efecto **detrás** de los iconos y el título (fondos como niebla o humo); por defecto va por encima.
 - Máximo **6 capas** por efecto y **600 partículas** en total (si te pasas, se reducen en proporción).
 - Los nombres de propiedad no distinguen mayúsculas. Las propiedades desconocidas se ignoran.
@@ -58,6 +59,9 @@ Ejemplos listos para copiar en `tools/fx/` (`tormenta.json`, `humo.json`, `confe
 | `colorTo` | — | — | Color hacia el que se transforma al morir. |
 | `shape` | `circle` | `circle`, `glow`, `streak`, `square`, `star`, `petal`, `ring` | Forma de dibujo. Una forma desconocida se dibuja como `circle`. |
 | `stretch` | 0 | 0 – 30 | Largo de la estela: `size × stretch` (para `streak`). |
+| `tail` | false | true / false | En `streak`, la estela se desvanece hacia atrás (meteoros, cometas). Cuesta algo más de dibujo: úsalo con pocas partículas. |
+| `pulse` | [0, 0] | 0 – 10 | Parpadeo del brillo, en veces por segundo (cada partícula elige su ritmo). [0, 0] = sin parpadeo. |
+| `pulseDepth` | 0.4 | 0 – 1 | Cuánto baja el brillo en lo más bajo del parpadeo (0 = nada, 1 = se apaga). |
 
 \* El valor por defecto de `alphaOverLife` aparece en 15 % de la vida y se desvanece al final.
 
@@ -89,6 +93,8 @@ Destello → partículas (en el orden de las capas) → rayos.
 - **Lluvia:** `emit: top`, `angle: [80, 100]`, `speed: [500, 700]`, `shape: streak`, `stretch: 9`, `alignToVelocity: true`.
 - **Humo:** `emit: bottom`, `angle: [255, 285]`, `gravity: −8`, `drag: 0.2`, `turbulence: 28`, `shape: glow`, `sizeOverLife: [0.5, 1.6]`.
 - **Confeti:** `emit: top`, `gravity: 60`, `drag: 0.5`, `spin: [−360, 360]`, `shape: square`, varios `colors`.
+- **Cielo estrellado:** `emit: area`, `life: [40, 60]`, `speed: [0.5, 2]`, `pulse: [0.8, 2.5]`, `pulseDepth: 0.7`, `behind: true` (mira `tools/fx/estrellas.json`).
+- **Meteoros:** `emit: top`, `angle: [28, 42]`, `speed: [380, 640]`, `shape: streak`, `tail: true`, `alignToVelocity: true` (mira `tools/fx/meteoros.json`).
 - **Polvo flotante:** `emit: area`, `speed: [3, 10]`, `wrap: true`, `life: [20, 30]`, `alpha: [0.2, 0.4]`.
 - **Fuegos artificiales:** (próximamente: partículas que al morir sueltan otras).
 

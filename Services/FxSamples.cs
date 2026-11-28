@@ -222,11 +222,193 @@ namespace KUID.Services
   ]
 }";
 
+        public const string Estrellas = @"{
+  ""engine"": 2,
+  ""name"": ""Cielo estrellado"",
+  ""behind"": true,
+  ""allowColor"": true,
+  ""layers"": [
+    {
+      ""type"": ""particles"",
+      ""max"": 90,
+      ""rate"": 12,
+      ""prewarm"": 10,
+      ""emit"": ""area"",
+      ""life"": [
+        40,
+        60
+      ],
+      ""speed"": [
+        0.5,
+        2
+      ],
+      ""angle"": [
+        0,
+        360
+      ],
+      ""size"": [
+        1,
+        2.6
+      ],
+      ""alpha"": [
+        0.5,
+        0.95
+      ],
+      ""alphaOverLife"": [
+        [
+          0,
+          0
+        ],
+        [
+          0.03,
+          1
+        ],
+        [
+          0.97,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      ""pulse"": [
+        0.8,
+        2.5
+      ],
+      ""pulseDepth"": 0.7,
+      ""shape"": ""circle"",
+      ""colors"": [
+        ""#FFFFFF"",
+        ""#C8D7FF"",
+        ""#FFE9C4""
+      ]
+    },
+    {
+      ""type"": ""particles"",
+      ""max"": 14,
+      ""rate"": 1.2,
+      ""prewarm"": 10,
+      ""emit"": ""area"",
+      ""life"": [
+        30,
+        50
+      ],
+      ""speed"": [
+        0.3,
+        1.2
+      ],
+      ""angle"": [
+        0,
+        360
+      ],
+      ""size"": [
+        7,
+        11
+      ],
+      ""alpha"": [
+        0.6,
+        1
+      ],
+      ""alphaOverLife"": [
+        [
+          0,
+          0
+        ],
+        [
+          0.04,
+          1
+        ],
+        [
+          0.96,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      ""pulse"": [
+        0.5,
+        1.4
+      ],
+      ""pulseDepth"": 0.85,
+      ""shape"": ""star"",
+      ""colors"": [
+        ""#FFFFFF"",
+        ""#DDE6FF""
+      ]
+    }
+  ]
+}";
+
+        public const string Meteoros = @"{
+  ""engine"": 2,
+  ""name"": ""Meteoros"",
+  ""allowColor"": true,
+  ""layers"": [
+    {
+      ""type"": ""particles"",
+      ""max"": 6,
+      ""rate"": 0.5,
+      ""emit"": ""top"",
+      ""life"": [
+        0.9,
+        1.5
+      ],
+      ""speed"": [
+        380,
+        640
+      ],
+      ""angle"": [
+        28,
+        42
+      ],
+      ""size"": [
+        1.4,
+        2.2
+      ],
+      ""stretch"": 22,
+      ""shape"": ""streak"",
+      ""tail"": true,
+      ""alignToVelocity"": true,
+      ""alpha"": [
+        0.75,
+        1
+      ],
+      ""alphaOverLife"": [
+        [
+          0,
+          0
+        ],
+        [
+          0.1,
+          1
+        ],
+        [
+          0.8,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      ""colors"": [
+        ""#DDEBFF"",
+        ""#FFFFFF""
+      ]
+    }
+  ]
+}";
+
         public static IReadOnlyList<(string Id, string Json)> All { get; } = new[]
         {
             ("tormenta", Tormenta),
             ("humo", Humo),
             ("confeti", Confeti),
+            ("estrellas", Estrellas),
+            ("meteoros", Meteoros),
         };
     }
 }

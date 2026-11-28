@@ -25,7 +25,7 @@ namespace KUID.Views
         private readonly Stopwatch _clock = Stopwatch.StartNew();
         private readonly double _minFrameSeconds;
 
-        private double _lastSimTime;
+        private double _last;
         private TimeSpan _lastRenderingTime = TimeSpan.MinValue;
         private bool _running, _stopped, _hooked, _suspended, _asleep;
         private bool _energySaver;
@@ -67,13 +67,19 @@ namespace KUID.Views
             _sim.WindBias = wind;
             _brightness = AnimationThemes.ClampBrightness(brightness);
             _sizeScale = AnimationThemes.ClampSize(size);
-            _colorOverride = colorOverride.HasValue
+            // El color del panel solo se aplica a los efectos que lo permiten («allowColor»): si no, aplastaría los colores
+            // propios del efecto (el confeti multicolor, por ejemplo, quedaría de un solo tono).
+            _colorOverride = Definition.AllowColor && colorOverride.HasValue
                 ? new FxColor(colorOverride.Value.R, colorOverride.Value.G, colorOverride.Value.B)
                 : (FxColor?)null;
             InvalidateVisual();
         }
 
         // ── Ahorro de energía y pausas (misma lógica que ParticleOverlay) ──────
+        // IMPORTANTE: «_running» significa «queremos animar» y mantiene la suscripción a FxThrottle (que vigila cada segundo si
+        // algo tapa el escritorio). Al pausar, tapar o dormir solo se suelta la suscripción a los fotogramas (_hooked). Si al
+        // pausar se soltara también FxThrottle, nadie volvería a comprobar que el escritorio ya está libre y el efecto se
+        // quedaría congelado al volver.
         public void SetEnergySaver(bool on)
         {
             if (_energySaver == on) return;
@@ -103,55 +109,73 @@ namespace KUID.Views
 
         public void Stop()
         {
+            if (_stopped) return;
             _stopped = true;
             StopLoop();
             _boltShapes.Clear();
+            Loaded -= OnLoaded;
+            Unloaded -= OnUnloaded;
+            IsVisibleChanged -= OnVisibleChanged;
         }
 
         // ── Ciclo de vida ──────────────────────────────────────────────────────
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
+            if (!_stopped && IsVisible) StartLoop();
+        }
+
+        private void OnUnloaded(object sender, RoutedEventArgs e) => StopLoop();   // CompositionTarget.Rendering es estático: hay que soltarlo
+
+        private void OnVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
             if (_stopped) return;
-            FxThrottle.Changed += OnThrottleChanged;
-            if (_energySaver) _lastPoke = _clock.Elapsed.TotalSeconds;
-            Reevaluate();
-        }
-
-        private void OnUnloaded(object sender, RoutedEventArgs e)
-        {
-            FxThrottle.Changed -= OnThrottleChanged;
-            StopLoop();
-        }
-
-        private void OnVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) { if (!_stopped) Reevaluate(); }
-        private void OnThrottleChanged() { if (!_stopped) Dispatcher.BeginInvoke(new Action(Reevaluate)); }
-
-        private void Reevaluate()
-        {
-            bool shouldRun = !_stopped && IsLoaded && IsVisible && !_suspended && !_asleep &&
-                             !FxThrottle.Paused && !FxThrottle.IsCovered(this);
-            if (shouldRun) StartLoop(); else StopLoop();
+            if ((bool)e.NewValue) StartLoop();
+            else StopLoop();
         }
 
         private void StartLoop()
         {
-            if (_running) return;
-            _running = true;
+            if (_running || _stopped) return;
+            _running = true;                       // «queremos animar»
             ParticleOverlay.RunningCount++;
             FxThrottle.Acquire();
-            _lastSimTime = _clock.Elapsed.TotalSeconds;
-            _lastRenderingTime = TimeSpan.MinValue;
-            if (!_hooked) { CompositionTarget.Rendering += OnFrame; _hooked = true; }
+            FxThrottle.Changed += Reevaluate;
+            if (_energySaver) _lastPoke = _clock.Elapsed.TotalSeconds;
+            Reevaluate();
         }
 
         private void StopLoop()
         {
-            if (_hooked) { CompositionTarget.Rendering -= OnFrame; _hooked = false; }
-            if (_running)
+            if (!_running) return;
+            _running = false;
+            ParticleOverlay.RunningCount--;
+            if (_asleep) { _asleep = false; ParticleOverlay.SleepingCount--; }
+            FxThrottle.Changed -= Reevaluate;
+            Hook(false);
+            FxThrottle.Release();
+        }
+
+        /// <summary>Si el escritorio está tapado o el usuario ausente, se deja de pedir fotogramas (WPF no renderiza nada).</summary>
+        private void Reevaluate()
+        {
+            bool run = _running && !_stopped && !_asleep && !_suspended && !FxThrottle.Paused && !FxThrottle.IsCovered(this);
+            Hook(run);
+            if (run) InvalidateVisual();
+        }
+
+        private void Hook(bool on)
+        {
+            if (on == _hooked) return;
+            _hooked = on;
+            if (on)
             {
-                _running = false;
-                ParticleOverlay.RunningCount--;
-                FxThrottle.Release();
+                _last = _clock.Elapsed.TotalSeconds;   // evita un salto grande tras una pausa
+                _lastRenderingTime = TimeSpan.MinValue;
+                CompositionTarget.Rendering += OnFrame;
+            }
+            else
+            {
+                CompositionTarget.Rendering -= OnFrame;
             }
         }
 
@@ -165,30 +189,30 @@ namespace KUID.Views
             }
 
             double now = _clock.Elapsed.TotalSeconds;
+            double dt = now - _last;
             double minFrame = Math.Max(Math.Max(_minFrameSeconds, FxThrottle.MinFrameSeconds), FxThrottle.UserMinFrameSeconds);
+            // Modo ahorro: sin uso reciente, ni siquiera la lluvia o los rayos pasan de 30 fps.
+            if (_energySaver && now - _lastPoke > RecentUseSeconds) minFrame = Math.Max(minFrame, 0.028);
+            if (dt < minFrame) return;
+            _last = now;
 
             if (_energySaver)
             {
-                double idle = now - _lastPoke;
-                if (idle > RecentUseSeconds) minFrame = Math.Max(minFrame, 0.028);   // sin uso reciente: 30 fps como mucho
-                if (idle > IdleGraceSeconds)
+                bool idle = now - _lastPoke > IdleGraceSeconds;
+                double step = dt / FadeSeconds;
+                _awake = idle ? Math.Max(0.0, _awake - step) : Math.Min(1.0, _awake + step);
+                if (idle && _awake <= 0.0)
                 {
-                    _awake = Math.Max(0.0, 1.0 - (idle - IdleGraceSeconds) / FadeSeconds);   // se desvanece…
-                    if (_awake <= 0.0)                                                       // …y se duerme del todo
-                    {
-                        _asleep = true;
-                        ParticleOverlay.SleepingCount++;
-                        InvalidateVisual();
-                        Reevaluate();
-                        return;
-                    }
+                    // Totalmente desvanecido: se deja de pedir fotogramas (0 % de GPU) hasta el próximo Poke().
+                    _asleep = true;
+                    ParticleOverlay.SleepingCount++;
+                    Hook(false);
+                    InvalidateVisual();
+                    return;
                 }
-                else _awake = 1.0;
             }
+            else if (_awake < 1.0) _awake = 1.0;
 
-            double dt = now - _lastSimTime;
-            if (dt < minFrame) return;
-            _lastSimTime = now;
             _sim.Step(dt);
             InvalidateVisual();
         }
@@ -279,8 +303,18 @@ namespace KUID.Views
                 {
                     // La cabeza está en la posición de la partícula y la estela queda detrás (según su dirección).
                     double len = size * (s.Stretch > 0 ? s.Stretch : 2.0);
+                    double thick = Math.Max(1.0, size);
                     var tail = new Point(s.X - dx * len, s.Y - dy * len);
-                    dc.DrawLine(PenFor(color, level, Math.Max(1.0, size), PenLineCap.Round), tail, center);
+                    if (s.Tail)
+                    {
+                        // Estela que se desvanece: tres tramos más claros y finos cuanto más lejos de la cabeza.
+                        var far = new Point(s.X - dx * len * 2 / 3, s.Y - dy * len * 2 / 3);
+                        var near = new Point(s.X - dx * len / 3, s.Y - dy * len / 3);
+                        dc.DrawLine(PenFor(color, Math.Max(1, level / 4), thick * 0.6, PenLineCap.Round), tail, far);
+                        dc.DrawLine(PenFor(color, Math.Max(1, level / 2), thick * 0.8, PenLineCap.Round), far, near);
+                        dc.DrawLine(PenFor(color, level, thick, PenLineCap.Round), near, center);
+                    }
+                    else dc.DrawLine(PenFor(color, level, thick, PenLineCap.Round), tail, center);
                     break;
                 }
                 case FxShape.Square:

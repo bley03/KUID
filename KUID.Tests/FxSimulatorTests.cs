@@ -174,6 +174,71 @@ namespace KUID.Tests
         }
 
         [Fact]
+        public void Pulse_modulates_brightness_between_bounds()
+        {
+            string baseJson = @"{ ""engine"": 2, ""layers"": [ { ""type"": ""particles"", ""max"": 1, ""rate"": 1000, ""life"": 100, ""speed"": 0,
+                ""alpha"": 1, ""alphaOverLife"": [1, 1], ""size"": 4, ""PULSE"": 2, ""pulseDepth"": 0.5 } ] }";
+            var s = Sim(baseJson);
+            double min = 1, max = 0;
+            for (int i = 0; i < 300; i++)
+            {
+                s.Step(0.016);
+                if (s.Sprites.Length == 0) continue;
+                double a = s.Sprites[0].Alpha;
+                min = Math.Min(min, a); max = Math.Max(max, a);
+            }
+            Assert.True(max > 0.97, "max " + max);          // llega al brillo pleno…
+            Assert.True(min < 0.56 && min >= 0.49, "min " + min);   // …y baja hasta (1 − profundidad)
+
+            var steady = Sim(baseJson.Replace(@"""PULSE"": 2", @"""PULSE"": 0"));
+            for (int i = 0; i < 100; i++) steady.Step(0.016);
+            Assert.Equal(1.0, steady.Sprites[0].Alpha, 3);   // sin pulso, el brillo no se toca
+        }
+
+        [Fact]
+        public void Tail_flag_reaches_sprites()
+        {
+            var with = Sim(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""particles"", ""rate"": 50, ""shape"": ""streak"", ""tail"": true } ] }");
+            Run(with, 0.5);
+            Assert.True(with.Sprites.Length > 0);
+            Assert.All(with.Sprites.ToArray(), sp => Assert.True(sp.Tail));
+            var without = Sim(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""particles"", ""rate"": 50, ""shape"": ""streak"" } ] }");
+            Run(without, 0.5);
+            Assert.All(without.Sprites.ToArray(), sp => Assert.False(sp.Tail));
+        }
+
+        [Fact]
+        public void Stars_twinkle_independently()
+        {
+            var s = Sim(FxSamples.Estrellas, 5, 500, 400);
+            Run(s, 3);
+            var alphas = s.Sprites.ToArray().Select(p => p.Alpha).ToArray();
+            Assert.True(alphas.Length > 60, "estrellas " + alphas.Length);
+            double mean = alphas.Average();
+            double spread = Math.Sqrt(alphas.Average(a => (a - mean) * (a - mean)));
+            Assert.True(spread > 0.08, "todas brillan igual: dispersión " + spread);   // cada estrella parpadea a su ritmo
+        }
+
+        [Fact]
+        public void Meteors_cross_the_panel_diagonally()
+        {
+            var s = Sim(FxSamples.Meteoros, 9, 500, 400);
+            double maxLen = 0; int seen = 0;
+            for (int i = 0; i < 1500; i++)
+            {
+                s.Step(0.016);
+                foreach (FxSprite sp in s.Sprites.ToArray())
+                {
+                    seen++;
+                    maxLen = Math.Max(maxLen, sp.Size * sp.Stretch);
+                    Assert.True(Math.Cos(sp.Rotation) > 0 && Math.Sin(sp.Rotation) > 0, "dirección " + sp.Rotation);   // abajo y a la derecha
+                }
+            }
+            Assert.True(seen > 20, "hubo meteoros " + seen);
+            Assert.True(maxLen > 25, "estela corta " + maxLen);
+        }
+
+        [Fact]
         public void Bolts_stop_when_density_is_zero()
         {
             var s = Sim(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""bolt"", ""interval"": 0.2 } ] }");

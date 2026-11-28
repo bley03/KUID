@@ -204,6 +204,28 @@ namespace KUID.Tests
         }
 
         [Fact]
+        public void Pulse_tail_and_allowColor_are_parsed_and_clamped()
+        {
+            var def = Parse(@"{ ""engine"": 2, ""allowColor"": true, ""layers"": [ { ""type"": ""particles"",
+                ""pulse"": [3, 1], ""pulseDepth"": 9, ""tail"": true } ] }", out _);
+            var p = (FxParticleLayer)def.Layers[0];
+            Assert.True(def.AllowColor);
+            Assert.True(p.Tail);
+            Assert.Equal(1.0, p.Pulse.Min, 3);
+            Assert.Equal(3.0, p.Pulse.Max, 3);
+            Assert.Equal(1.0, p.PulseDepth, 3);
+
+            var plain = Parse(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""particles"" } ] }", out _);
+            Assert.False(plain.AllowColor);                                    // por defecto el color del panel NO aplasta el efecto
+            Assert.False(((FxParticleLayer)plain.Layers[0]).Tail);
+            Assert.Equal(0.0, ((FxParticleLayer)plain.Layers[0]).Pulse.Max, 3);
+            Assert.False(Parse(FxSamples.Confeti, out _).AllowColor);          // el confeti conserva sus cinco colores
+            Assert.True(Parse(FxSamples.Estrellas, out _).AllowColor);
+
+            Assert.False(FxParser.TryParse(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""particles"", ""tail"": ""si"" } ] }", out _, out _, out _));
+        }
+
+        [Fact]
         public void Accepts_bom_comments_and_trailing_commas()
         {
             var def = Parse("\uFEFF{ \"engine\": 2, // comentario\n \"layers\": [ { \"type\": \"particles\", }, ], }", out _);

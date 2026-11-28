@@ -104,6 +104,13 @@ namespace KUID.Services
 
         public FxShape Shape { get; init; } = FxShape.Circle;
         public double Stretch { get; init; }
+        public bool Tail { get; init; }
+
+        /// <summary>Parpadeo de brillo: ritmo en Hz (cada partícula elige uno). [0, 0] = sin parpadeo.</summary>
+        public FxRange Pulse { get; init; } = new FxRange(0, 0);
+
+        /// <summary>Cuánto baja el brillo en el punto más bajo del parpadeo (0 = nada, 1 = se apaga del todo).</summary>
+        public double PulseDepth { get; init; } = 0.4;
     }
 
     /// <summary>Capa de rayos: descargas ramificadas que caen desde arriba, con destello opcional de pantalla.</summary>
@@ -124,7 +131,7 @@ namespace KUID.Services
     }
 
     /// <summary>Efecto completo: una o varias capas dibujadas en orden.</summary>
-    public sealed record FxDefinition(string Name, IReadOnlyList<FxLayer> Layers, bool Behind = false)
+    public sealed record FxDefinition(string Name, IReadOnlyList<FxLayer> Layers, bool Behind = false, bool AllowColor = false)
     {
         public int TotalParticles => Layers.OfType<FxParticleLayer>().Sum(l => l.Max);
 
