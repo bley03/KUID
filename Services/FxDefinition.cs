@@ -22,6 +22,34 @@ namespace KUID.Services
             color = new FxColor(Convert.ToByte(n.Substring(1, 2), 16), Convert.ToByte(n.Substring(3, 2), 16), Convert.ToByte(n.Substring(5, 2), 16));
             return true;
         }
+
+        /// <summary>Gira el matiz (en grados) manteniendo saturación y brillo. Sirve para sacar un segundo tono de un color.</summary>
+        public FxColor RotateHue(double degrees)
+        {
+            double r = R / 255.0, g = G / 255.0, b = B / 255.0;
+            double max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b));
+            double d = max - min, h = 0;
+            if (d > 1e-9)
+            {
+                if (max == r) h = 60 * (((g - b) / d) % 6);
+                else if (max == g) h = 60 * ((b - r) / d + 2);
+                else h = 60 * ((r - g) / d + 4);
+            }
+            if (h < 0) h += 360;
+            double s = max <= 0 ? 0 : d / max, v = max;
+            h = (h + degrees) % 360;
+            if (h < 0) h += 360;
+
+            double cc = v * s, x = cc * (1 - Math.Abs((h / 60) % 2 - 1)), m = v - cc;
+            double rr, gg, bb;
+            if (h < 60) { rr = cc; gg = x; bb = 0; }
+            else if (h < 120) { rr = x; gg = cc; bb = 0; }
+            else if (h < 180) { rr = 0; gg = cc; bb = x; }
+            else if (h < 240) { rr = 0; gg = x; bb = cc; }
+            else if (h < 300) { rr = x; gg = 0; bb = cc; }
+            else { rr = cc; gg = 0; bb = x; }
+            return new FxColor((byte)Math.Round((rr + m) * 255), (byte)Math.Round((gg + m) * 255), (byte)Math.Round((bb + m) * 255));
+        }
     }
 
     /// <summary>Intervalo [Min, Max]; cada partícula elige un valor al azar dentro de él.</summary>
@@ -130,6 +158,23 @@ namespace KUID.Services
         public double Drift { get; init; } = 0.15;
     }
 
+    /// <summary>
+    /// Capa de cortinas (aurora): bandas anchas y suaves que ondulan despacio, con degradado vertical y rayos difusos encima.
+    /// Con una sola entrada en <c>colors</c> las cortinas alternan ese color y otro con el matiz girado 55°; con varias,
+    /// cada cortina usa la suya por orden. La densidad del usuario cambia cuántas se ven.
+    /// </summary>
+    public sealed record FxCurtainLayer : FxLayer
+    {
+        public int Count { get; init; } = 4;
+        public FxRange BaseY { get; init; } = new FxRange(0.55, 0.85);       // altura de la base, fracción del alto del panel
+        public FxRange Height { get; init; } = new FxRange(0.50, 0.85);      // alto de la cortina, fracción del alto del panel
+        public FxRange Amplitude { get; init; } = new FxRange(8, 22);        // amplitud de la onda en píxeles
+        public FxRange WaveSpeed { get; init; } = new FxRange(0.25, 0.6);    // radianes por segundo (el sentido se sortea)
+        public FxRange Alpha { get; init; } = new FxRange(0.40, 0.65);
+        public IReadOnlyList<FxColor> Colors { get; init; } = new[] { new FxColor(0x3D, 0xFF, 0xB0) };
+        public bool Rays { get; init; } = true;
+    }
+
     /// <summary>Efecto completo: una o varias capas dibujadas en orden.</summary>
     public sealed record FxDefinition(string Name, IReadOnlyList<FxLayer> Layers, bool Behind = false, bool AllowColor = false)
     {
@@ -145,7 +190,7 @@ namespace KUID.Services
             {
                 if (Layers.OfType<FxBoltLayer>().Any()) return 0.0145;
                 var particles = Layers.OfType<FxParticleLayer>().ToList();
-                if (particles.Count == 0) return 0.028;
+                if (particles.Count == 0) return Layers.OfType<FxCurtainLayer>().Any() ? 0.046 : 0.028;   // las cortinas se mueven < 1 px por fotograma
 
                 // Velocidad máxima aproximada: la inicial más lo que puede ganar por gravedad en los primeros 2 s.
                 double fastest = particles.Max(l => l.Speed.Max + Math.Abs(l.Gravity) * Math.Min(l.Life.Max, 2.0));

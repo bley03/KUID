@@ -18,6 +18,7 @@ namespace KUID.Services
         public const int MaxTotalParticles = 600;
         public const int MaxCurvePoints = 8;
         public const int MaxColors = 5;
+        public const int MaxCurtains = 6;
         public const int MaxNameLength = 40;
 
         private static readonly JsonDocumentOptions Options = new JsonDocumentOptions
@@ -102,6 +103,7 @@ namespace KUID.Services
             {
                 case "particles": return ParseParticles(o);
                 case "bolt": return ParseBolt(o);
+                case "curtain": return ParseCurtain(o);
                 default: return null;   // tipo desconocido (p. ej. de una versión futura): se omite la capa
             }
         }
@@ -139,17 +141,7 @@ namespace KUID.Services
             FxEmitter emitter = ParseEnum(o.Str("emit"), FxEmitter.Area);
             FxShape shape = ParseEnum(o.Str("shape"), FxShape.Circle);
 
-            var colors = new List<FxColor>();
-            if (o.TryGet("colors", out JsonElement list) && list.ValueKind == JsonValueKind.Array)
-            {
-                foreach (JsonElement c in list.EnumerateArray())
-                {
-                    if (colors.Count >= MaxColors) break;
-                    if (c.ValueKind == JsonValueKind.String && FxColor.TryParse(c.GetString(), out FxColor fc)) colors.Add(fc);
-                }
-            }
-            else if (FxColor.TryParse(o.Str("color"), out FxColor single)) colors.Add(single);
-            if (colors.Count == 0) colors.Add(FxColor.White);
+            IReadOnlyList<FxColor> colors = ReadColors(o, d.Colors);
 
             FxColor? colorTo = FxColor.TryParse(o.Str("colorTo"), out FxColor to) ? to : (FxColor?)null;
 
@@ -163,6 +155,40 @@ namespace KUID.Services
                 Size = size, SizeOverLife = sizeCurve, Alpha = alpha, AlphaOverLife = alphaCurve,
                 Colors = colors, ColorTo = colorTo, Shape = shape, Stretch = stretch, Tail = tail,
                 Pulse = pulse, PulseDepth = pulseDepth
+            };
+        }
+
+        /// <summary>«colors»: lista de hasta 5 (los inválidos se saltan) o un solo «color». Sin ninguno válido, el valor por defecto.</summary>
+        private static IReadOnlyList<FxColor> ReadColors(Obj o, IReadOnlyList<FxColor> fallback)
+        {
+            var colors = new List<FxColor>();
+            if (o.TryGet("colors", out JsonElement list) && list.ValueKind == JsonValueKind.Array)
+            {
+                foreach (JsonElement c in list.EnumerateArray())
+                {
+                    if (colors.Count >= MaxColors) break;
+                    if (c.ValueKind == JsonValueKind.String && FxColor.TryParse(c.GetString(), out FxColor fc)) colors.Add(fc);
+                }
+            }
+            else if (FxColor.TryParse(o.Str("color"), out FxColor single)) colors.Add(single);
+            return colors.Count > 0 ? colors : fallback;
+        }
+
+        private static FxCurtainLayer? ParseCurtain(Obj o)
+        {
+            var d = new FxCurtainLayer();
+            if (!o.Int("count", d.Count, 1, MaxCurtains, out int count)) return null;
+            if (!o.Range("baseY", d.BaseY, 0.1, 1.0, out FxRange baseY)) return null;
+            if (!o.Range("height", d.Height, 0.1, 1.0, out FxRange height)) return null;
+            if (!o.Range("amplitude", d.Amplitude, 0, 80, out FxRange amplitude)) return null;
+            if (!o.Range("waveSpeed", d.WaveSpeed, 0.05, 3, out FxRange waveSpeed)) return null;
+            if (!o.Range("alpha", d.Alpha, 0, 1, out FxRange alpha)) return null;
+            if (!o.Bool("rays", d.Rays, out bool rays)) return null;
+
+            return new FxCurtainLayer
+            {
+                Count = count, BaseY = baseY, Height = height, Amplitude = amplitude, WaveSpeed = waveSpeed,
+                Alpha = alpha, Rays = rays, Colors = ReadColors(o, d.Colors)
             };
         }
 

@@ -39,6 +39,8 @@ namespace KUID.Views
         private readonly Dictionary<int, Brush> _solid = new Dictionary<int, Brush>();
         private readonly Dictionary<int, Brush> _glow = new Dictionary<int, Brush>();
         private readonly Dictionary<long, Pen> _pens = new Dictionary<long, Pen>();
+        private readonly Dictionary<int, Brush> _curtainBrushes = new Dictionary<int, Brush>();
+        private readonly Dictionary<int, Brush> _rayBrushes = new Dictionary<int, Brush>();
         private readonly Dictionary<FxBolt, Geometry> _boltShapes = new Dictionary<FxBolt, Geometry>();
 
         public FxOverlay(FxDefinition definition, int? seed = null)
@@ -239,6 +241,7 @@ namespace KUID.Views
             {
                 _solid.Clear(); _glow.Clear(); _pens.Clear();   // caché acotada: se rehace sola
             }
+            if (_curtainBrushes.Count > 64 || _rayBrushes.Count > 64) { _curtainBrushes.Clear(); _rayBrushes.Clear(); }
 
             double b = _brightness;
             double size = _sizeScale * (b > 1.0 ? 1.0 + 0.3 * (b - 1.0) : 1.0);   // con brillo alto, los puntos crecen un poco
@@ -252,7 +255,11 @@ namespace KUID.Views
                     dc.DrawRectangle(Solid(_colorOverride ?? _sim.FlashColor, lv), null, new Rect(0, 0, _sim.Width, _sim.Height));
             }
 
-            // 2) Partículas, en el orden de las capas
+            // 2) Cortinas de aurora (fondo: por debajo de las partículas)
+            ReadOnlySpan<FxCurtain> curtains = _sim.Curtains;
+            if (curtains.Length > 0) RenderCurtains(dc, curtains, b);
+
+            // 3) Partículas, en el orden de las capas
             ReadOnlySpan<FxSprite> sprites = _sim.Sprites;
             for (int i = 0; i < sprites.Length; i++)
             {
@@ -262,7 +269,7 @@ namespace KUID.Views
                 DrawSprite(dc, in s, _colorOverride ?? new FxColor(s.R, s.G, s.B), lv, s.Size * size);
             }
 
-            // 3) Rayos
+            // 4) Rayos
             IReadOnlyList<FxBolt> bolts = _sim.Bolts;
             PruneBoltShapes(bolts);
             for (int i = 0; i < bolts.Count; i++)
@@ -278,6 +285,121 @@ namespace KUID.Views
                 StrokeShape(dc, shape, color, a * 0.40, w * 2.8);                     // halo medio
                 StrokeShape(dc, shape, Lighten(color), a, w);                         // núcleo casi blanco
             }
+        }
+
+        // ── Cortinas de aurora ─────────────────────────────────────────────────
+        // Mismo dibujado que la aurora del motor antiguo: un cuerpo suave (polígono ondulado con degradado vertical) y, encima,
+        // unos pocos rayos anchos de bordes difusos que cambian de brillo despacio. Se rehace la forma en cada fotograma
+        // (la aurora va a 20 fps, así que el coste es bajo).
+        private void RenderCurtains(DrawingContext dc, ReadOnlySpan<FxCurtain> curtains, double brightness)
+        {
+            double w = _sim.Width, h = _sim.Height;
+            double segStep = Math.Max(10, w / 48);
+            int rays = (int)Math.Clamp(w / 48, 6, 36);
+            double slot = w / rays;
+
+            for (int i = 0; i < curtains.Length; i++)
+            {
+                ref readonly FxCurtain c = ref curtains[i];
+                double layerAlpha = c.Alpha * brightness * (0.85 + 0.15 * Math.Sin(c.Phase * 0.7));
+                if (layerAlpha < 0.02) continue;
+
+                double H = c.Height * _sizeScale, A = c.Amplitude * _sizeScale, baseY = c.BaseY, phase = c.Phase;
+                FxColor color = CurtainColor(in c);
+
+                // 1) Cuerpo suave
+                var geo = new StreamGeometry();
+                using (StreamGeometryContext ctx = geo.Open())
+                {
+                    bool first = true;
+                    for (double x = -segStep; x <= w + segStep; x += segStep)
+                    {
+                        double top = baseY
+                                     - H * (0.50 + 0.18 * Math.Sin(x * 0.010 + phase))
+                                     + A * Math.Sin(x * 0.017 + phase * 1.7)
+                                     + 0.5 * A * Math.Sin(x * 0.041 - phase * 0.9);
+                        var pt = new Point(x, top);
+                        if (first) { ctx.BeginFigure(pt, true, true); first = false; }
+                        else ctx.LineTo(pt, true, true);
+                    }
+                    for (double x = w + segStep; x >= -segStep; x -= segStep)
+                        ctx.LineTo(new Point(x, baseY + H * 0.12 + 0.6 * A * Math.Sin(x * 0.013 + phase * 1.2)), true, true);
+                }
+                geo.Freeze();
+                dc.PushOpacity(Math.Clamp(layerAlpha * 0.55, 0, 1));
+                dc.DrawGeometry(CurtainBrush(color), null, geo);
+                dc.Pop();
+
+                if (!c.Rays) continue;
+
+                // 2) Rayos anchos y difusos
+                Brush rayBrush = RayBrush(color);
+                for (int k = 0; k < rays; k++)
+                {
+                    double seed = Hash(k + c.Index * 101);
+                    double shimmer = 0.5 + 0.5 * Math.Sin(phase * 1.1 + k * 2.3 + c.Index * 1.7);
+                    double I = 0.30 + 0.70 * shimmer * (0.5 + 0.5 * seed);
+                    double cx = (k + 0.5) * slot + (seed - 0.5) * slot * 0.9 + Math.Sin(phase * 0.5 + k * 1.7) * 6;
+                    double rw = slot * (0.9 + 0.5 * Hash(k * 7 + c.Index));
+                    double sway = A * Math.Sin(cx * 0.017 + phase * 1.7);
+                    double bottom = baseY + H * 0.10 + 0.6 * sway;
+                    double top = baseY - H * (0.40 + 0.60 * I) + sway;
+                    double hh = bottom - top;
+                    if (hh < 2) continue;
+
+                    // El rectángulo se extiende por encima y por debajo de la cortina: el degradado radial lo apaga antes del borde.
+                    double padTop = hh * 0.25, padBottom = hh * 0.45;
+                    dc.PushOpacity(Math.Clamp(layerAlpha * 0.60 * I, 0, 1));
+                    dc.DrawRectangle(rayBrush, null, new Rect(cx - rw * 0.7, top - padTop, rw * 1.4, hh + padTop + padBottom));
+                    dc.Pop();
+                }
+            }
+        }
+
+        /// <summary>Con un color forzado por el usuario, las cortinas alternan ese color y su matiz girado 55°.</summary>
+        private FxColor CurtainColor(in FxCurtain c) =>
+            _colorOverride is FxColor ov ? (c.Tone % 2 == 0 ? ov : ov.RotateHue(55)) : c.Color;
+
+        private static double Hash(int n)
+        {
+            double s = Math.Sin(n * 12.9898) * 43758.5453;
+            return s - Math.Floor(s);   // 0..1 determinista
+        }
+
+        private static int RgbKey(FxColor c) => (c.R << 16) | (c.G << 8) | c.B;
+
+        private Brush CurtainBrush(FxColor c)
+        {
+            int key = RgbKey(c);
+            if (_curtainBrushes.TryGetValue(key, out Brush? cached)) return cached;
+            var g = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
+            g.GradientStops.Add(new GradientStop(Color.FromArgb(0,   c.R, c.G, c.B), 0.00));
+            g.GradientStops.Add(new GradientStop(Color.FromArgb(95,  c.R, c.G, c.B), 0.45));
+            g.GradientStops.Add(new GradientStop(Color.FromArgb(235, c.R, c.G, c.B), 0.88));
+            g.GradientStops.Add(new GradientStop(Color.FromArgb(0,   c.R, c.G, c.B), 1.00));
+            g.Freeze();
+            _curtainBrushes[key] = g;
+            return g;
+        }
+
+        private Brush RayBrush(FxColor c)
+        {
+            int key = RgbKey(c);
+            if (_rayBrushes.TryGetValue(key, out Brush? cached)) return cached;
+            var g = new RadialGradientBrush
+            {
+                Center = new Point(0.5, 0.5),
+                GradientOrigin = new Point(0.5, 0.5),
+                RadiusX = 0.5,
+                RadiusY = 0.5
+            };
+            g.GradientStops.Add(new GradientStop(Color.FromArgb(230, c.R, c.G, c.B), 0.00));
+            g.GradientStops.Add(new GradientStop(Color.FromArgb(120, c.R, c.G, c.B), 0.40));
+            g.GradientStops.Add(new GradientStop(Color.FromArgb(35,  c.R, c.G, c.B), 0.75));
+            g.GradientStops.Add(new GradientStop(Color.FromArgb(0,   c.R, c.G, c.B), 1.00));
+            g.Freeze();
+            _rayBrushes[key] = g;
+            return g;
         }
 
         private void DrawSprite(DrawingContext dc, in FxSprite s, FxColor color, int level, double size)

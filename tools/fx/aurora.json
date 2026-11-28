@@ -1,0 +1,15 @@
+{
+  "engine": 2,
+  "name": "Aurora boreal",
+  "behind": true,
+  "allowColor": true,
+  "layers": [
+    {
+      "type": "curtain",
+      "count": 4,
+      "colors": [
+        "#3DFFB0"
+      ]
+    }
+  ]
+}

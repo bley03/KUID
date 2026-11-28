@@ -84,9 +84,28 @@ Descargas ramificadas que caen desde el borde superior, con un destello opcional
 | `reach` | [0.55, 0.95] | 0.3 – 1 | Hasta dónde baja (fracción del alto). |
 | `drift` | 0.15 | 0 – 0.5 | Cuánto se desplaza hacia un lado al bajar. |
 
+## Capa `curtain` (cortinas de aurora)
+
+Bandas anchas y suaves que ondulan despacio, con degradado vertical y unos rayos difusos encima. Con **un solo color** en `colors`,
+las cortinas alternan ese color y otro con el matiz girado 55°; con **varios**, cada cortina usa el suyo por orden.
+Las cortinas solo existen como fondo: se dibujan por debajo de las partículas.
+
+| Propiedad | Por defecto | Rango | Qué hace |
+|---|---|---|---|
+| `count` | 4 | 1 – 6 | Cortinas con densidad 1. Menos densidad, menos cortinas (siempre se ve al menos una; con densidad 0, ninguna). |
+| `baseY` | [0.55, 0.85] | 0.1 – 1 | Altura de la base (fracción del alto del panel). |
+| `height` | [0.50, 0.85] | 0.1 – 1 | Alto de la cortina (fracción del alto del panel). |
+| `amplitude` | [8, 22] | 0 – 80 | Amplitud de la onda en píxeles. |
+| `waveSpeed` | [0.25, 0.6] | 0.05 – 3 | Velocidad de la onda; el sentido se sortea. |
+| `alpha` | [0.40, 0.65] | 0 – 1 | Opacidad. |
+| `colors` | `["#3DFFB0"]` | hasta 5 | Colores (ver arriba). |
+| `rays` | true | true / false | Dibuja los rayos difusos sobre cada cortina. |
+
+Mira `tools/fx/aurora.json`: reproduce la aurora clásica con una sola capa.
+
 ## Orden de dibujo
 
-Destello → partículas (en el orden de las capas) → rayos.
+Destello → cortinas → partículas (en el orden de las capas) → rayos.
 
 ## Recetas rápidas
 

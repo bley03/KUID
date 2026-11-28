@@ -14,6 +14,16 @@ namespace KUID.Services
 
     public readonly record struct FxPoint(double X, double Y);
 
+    /// <summary>Una cortina de aurora lista para dibujar (alturas en píxeles). <see cref="Tone"/> 0, 1, 2… decide su color.</summary>
+    public struct FxCurtain
+    {
+        public double BaseY, Height, Amplitude, Phase, Alpha;
+        public FxColor Color;
+        public int Tone;     // posición dentro de su capa: con un solo color, las impares usan el matiz girado
+        public int Index;    // número global de cortina: siembra el reparto de los rayos
+        public bool Rays;
+    }
+
     /// <summary>Un rayo activo: tronco, ramas y su edad. Se desvanece solo (ver <see cref="Alpha"/>).</summary>
     public sealed class FxBolt
     {
@@ -64,6 +74,29 @@ namespace KUID.Services
             public double Accumulator;
         }
 
+        private sealed class CurtainState
+        {
+            public CurtainState(FxCurtainLayer layer, Random rng)
+            {
+                Layer = layer;
+                int n = layer.Count;
+                BaseYFrac = new double[n]; HeightFrac = new double[n]; Amp = new double[n];
+                Speed = new double[n]; AlphaValue = new double[n]; Phase = new double[n];
+                for (int i = 0; i < n; i++)
+                {
+                    BaseYFrac[i] = layer.BaseY.Lerp(rng.NextDouble());
+                    HeightFrac[i] = layer.Height.Lerp(rng.NextDouble());
+                    Amp[i] = layer.Amplitude.Lerp(rng.NextDouble());
+                    Speed[i] = layer.WaveSpeed.Lerp(rng.NextDouble()) * (rng.NextDouble() < 0.5 ? -1 : 1);
+                    AlphaValue[i] = layer.Alpha.Lerp(rng.NextDouble());
+                    Phase[i] = rng.NextDouble() * 2 * Math.PI;
+                }
+            }
+
+            public readonly FxCurtainLayer Layer;
+            public readonly double[] BaseYFrac, HeightFrac, Amp, Speed, AlphaValue, Phase;
+        }
+
         private sealed class BoltState
         {
             public BoltState(FxBoltLayer layer) { Layer = layer; }
@@ -74,6 +107,9 @@ namespace KUID.Services
         private readonly Random _rng;
         private readonly List<ParticleState> _particleLayers = new List<ParticleState>();
         private readonly List<BoltState> _boltLayers = new List<BoltState>();
+        private readonly List<CurtainState> _curtainLayers = new List<CurtainState>();
+        private readonly FxCurtain[] _curtains;
+        private int _curtainCount;
         private readonly List<FxBolt> _bolts = new List<FxBolt>();
         private readonly FxSprite[] _sprites;
         private int _spriteCount;
@@ -87,13 +123,15 @@ namespace KUID.Services
         {
             Definition = definition;
             _rng = seed.HasValue ? new Random(seed.Value) : new Random();
-            int capacity = 0;
+            int capacity = 0, curtainCapacity = 0;
             foreach (FxLayer layer in definition.Layers)
             {
                 if (layer is FxParticleLayer p) { _particleLayers.Add(new ParticleState(p)); capacity += p.Max; }
                 else if (layer is FxBoltLayer b) _boltLayers.Add(new BoltState(b) { Timer = b.Interval.Lerp(_rng.NextDouble()) });
+                else if (layer is FxCurtainLayer c) { _curtainLayers.Add(new CurtainState(c, _rng)); curtainCapacity += c.Count; }
             }
             _sprites = new FxSprite[capacity];
+            _curtains = new FxCurtain[curtainCapacity];
         }
 
         public FxDefinition Definition { get; }
@@ -114,6 +152,7 @@ namespace KUID.Services
         }
 
         public int ParticleCount { get { int n = 0; foreach (ParticleState s in _particleLayers) n += s.Count; return n; } }
+        public ReadOnlySpan<FxCurtain> Curtains => new ReadOnlySpan<FxCurtain>(_curtains, 0, _curtainCount);
         public ReadOnlySpan<FxSprite> Sprites => new ReadOnlySpan<FxSprite>(_sprites, 0, _spriteCount);
         public IReadOnlyList<FxBolt> Bolts => _bolts;
         public double FlashAlpha => _flashAlpha;
@@ -150,6 +189,8 @@ namespace KUID.Services
         {
             foreach (ParticleState s in _particleLayers) AdvanceParticles(s, h);
             foreach (BoltState s in _boltLayers) AdvanceBolts(s, h);
+            foreach (CurtainState s in _curtainLayers)
+                for (int i = 0; i < s.Phase.Length; i++) s.Phase[i] += s.Speed[i] * h;
 
             for (int i = _bolts.Count - 1; i >= 0; i--)
             {
@@ -329,6 +370,8 @@ namespace KUID.Services
             }
             _spriteCount = k;
 
+            BuildCurtains();
+
             double flash = 0;
             foreach (FxBolt b in _bolts)
             {
@@ -336,6 +379,35 @@ namespace KUID.Services
                 if (f > flash) { flash = f; _flashColor = b.Color; }
             }
             _flashAlpha = Math.Clamp(flash, 0, 1);
+        }
+
+        /// <summary>Cuántas cortinas de una capa se ven con la densidad actual (0 = ninguna; nunca más que las definidas).</summary>
+        private int VisibleCurtains(int count) =>
+            _density <= 0 ? 0 : Math.Min(count, Math.Max(1, (int)Math.Round(count * _density)));
+
+        private void BuildCurtains()
+        {
+            int k = 0, index = 0;
+            foreach (CurtainState s in _curtainLayers)
+            {
+                FxCurtainLayer L = s.Layer;
+                int visible = VisibleCurtains(L.Count);
+                for (int i = 0; i < visible; i++)
+                {
+                    ref FxCurtain c = ref _curtains[k++];
+                    c.BaseY = s.BaseYFrac[i] * _h;
+                    c.Height = s.HeightFrac[i] * _h;
+                    c.Amplitude = s.Amp[i];
+                    c.Phase = s.Phase[i];
+                    c.Alpha = s.AlphaValue[i];
+                    c.Tone = i;
+                    c.Index = index++;
+                    c.Rays = L.Rays;
+                    c.Color = L.Colors.Count >= 2 ? L.Colors[i % L.Colors.Count]
+                            : (i % 2 == 0 ? L.Colors[0] : L.Colors[0].RotateHue(55));
+                }
+            }
+            _curtainCount = k;
         }
 
         private static byte Mix(byte a, byte b, double t) => (byte)Math.Clamp(Math.Round(a + (b - a) * t), 0, 255);

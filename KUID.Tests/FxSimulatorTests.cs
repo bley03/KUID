@@ -239,6 +239,91 @@ namespace KUID.Tests
         }
 
         [Fact]
+        public void Curtains_follow_the_definition_and_wave_over_time()
+        {
+            var s = Sim(FxSamples.Aurora, 6, 500, 400);
+            s.Step(0.016);
+            var first = s.Curtains.ToArray();
+            Assert.Equal(4, first.Length);
+            Assert.Equal(0, s.Sprites.Length);                       // solo cortinas: ninguna partícula
+            for (int i = 0; i < first.Length; i++)
+            {
+                FxCurtain c = first[i];
+                Assert.True(c.BaseY >= 0.55 * 400 - 0.01 && c.BaseY <= 0.85 * 400 + 0.01, "base " + c.BaseY);
+                Assert.True(c.Height >= 0.50 * 400 - 0.01 && c.Height <= 0.85 * 400 + 0.01, "alto " + c.Height);
+                Assert.True(c.Amplitude >= 8 && c.Amplitude <= 22, "amplitud " + c.Amplitude);
+                Assert.True(c.Alpha >= 0.40 && c.Alpha <= 0.65, "alpha " + c.Alpha);
+                Assert.Equal(i, c.Tone);
+                Assert.Equal(i, c.Index);
+                Assert.True(c.Rays);
+            }
+
+            Run(s, 3);
+            var later = s.Curtains.ToArray();
+            for (int i = 0; i < later.Length; i++)
+                Assert.True(Math.Abs(later[i].Phase - first[i].Phase) > 0.3, "la onda no avanza " + i);   // las ondas se mueven
+
+            var again = Sim(FxSamples.Aurora, 6, 500, 400);          // misma semilla → mismas cortinas
+            again.Step(0.016);
+            Assert.Equal(first[2].BaseY, again.Curtains[2].BaseY);
+            Assert.Equal(first[2].Phase, again.Curtains[2].Phase);
+        }
+
+        [Fact]
+        public void Curtain_count_follows_density_and_size_follows_the_panel()
+        {
+            var s = Sim(FxSamples.Aurora, 6, 500, 400);
+            s.Step(0.016);
+            double baseSmall = s.Curtains[0].BaseY;
+
+            s.Density = 0.5; s.Step(0.016);
+            Assert.Equal(2, s.Curtains.Length);
+            s.Density = 0.1; s.Step(0.016);
+            Assert.Equal(1, s.Curtains.Length);                      // con densidad > 0 siempre se ve al menos una
+            s.Density = 3; s.Step(0.016);
+            Assert.Equal(4, s.Curtains.Length);                      // nunca más de las definidas
+            s.Density = 0; s.Step(0.016);
+            Assert.Equal(0, s.Curtains.Length);
+
+            s.Density = 1; s.Resize(500, 800); s.Step(0.016);
+            Assert.True(s.Curtains[0].BaseY > baseSmall * 1.9, "no escala con el alto");
+        }
+
+        [Fact]
+        public void Curtain_colors_alternate_tones_or_follow_the_list()
+        {
+            var single = Sim(FxSamples.Aurora, 1);
+            single.Step(0.016);
+            var cs = single.Curtains.ToArray();
+            Assert.Equal(new FxColor(0x3D, 0xFF, 0xB0), cs[0].Color);
+            Assert.Equal(cs[0].Color, cs[2].Color);
+            Assert.Equal(cs[1].Color, cs[3].Color);
+            Assert.True(cs[1].Color != cs[0].Color, "el segundo tono debe ser distinto");
+
+            var list = Sim(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""curtain"", ""count"": 3, ""colors"": [""#ff0000"", ""#00ff00""] } ] }");
+            list.Step(0.016);
+            var ls = list.Curtains.ToArray();
+            Assert.Equal(new FxColor(255, 0, 0), ls[0].Color);
+            Assert.Equal(new FxColor(0, 255, 0), ls[1].Color);
+            Assert.Equal(new FxColor(255, 0, 0), ls[2].Color);
+        }
+
+        [Fact]
+        public void RotateHue_behaves_like_a_hue_wheel()
+        {
+            var red = new FxColor(255, 0, 0);
+            Assert.Equal(red, red.RotateHue(360));
+            Assert.Equal(red, red.RotateHue(0));
+            Assert.Equal(new FxColor(0, 255, 0), red.RotateHue(120));
+            Assert.Equal(new FxColor(0, 0, 255), red.RotateHue(240));
+            Assert.Equal(new FxColor(0, 0, 255), red.RotateHue(-120));
+            var gray = new FxColor(128, 128, 128);
+            Assert.Equal(gray, gray.RotateHue(77));                  // los grises no tienen matiz
+            FxColor shifted = new FxColor(0x3D, 0xFF, 0xB0).RotateHue(55);
+            Assert.True(shifted.B > shifted.G && shifted.G > shifted.R, "verde azulado → azul");
+        }
+
+        [Fact]
         public void Bolts_stop_when_density_is_zero()
         {
             var s = Sim(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""bolt"", ""interval"": 0.2 } ] }");

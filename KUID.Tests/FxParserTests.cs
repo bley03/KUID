@@ -226,6 +226,29 @@ namespace KUID.Tests
         }
 
         [Fact]
+        public void Curtain_layer_is_parsed_with_defaults_and_clamps()
+        {
+            var def = Parse(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""curtain"" },
+                { ""type"": ""curtain"", ""count"": 99, ""baseY"": [2, -1], ""amplitude"": 1000, ""rays"": false,
+                  ""colors"": [""#ff0000"", ""nada"", ""#00ff00""] } ] }", out _);
+            var d = (FxCurtainLayer)def.Layers[0];
+            Assert.Equal(4, d.Count);
+            Assert.True(d.Rays);
+            Assert.Equal(1, d.Colors.Count);
+
+            var c = (FxCurtainLayer)def.Layers[1];
+            Assert.Equal(FxParser.MaxCurtains, c.Count);
+            Assert.Equal(0.1, c.BaseY.Min, 3);
+            Assert.Equal(1.0, c.BaseY.Max, 3);
+            Assert.Equal(80.0, c.Amplitude.Max, 3);
+            Assert.False(c.Rays);
+            Assert.Equal(2, c.Colors.Count);
+
+            Assert.False(FxParser.TryParse(@"{ ""engine"": 2, ""layers"": [ { ""type"": ""curtain"", ""count"": ""cuatro"" } ] }", out _, out _, out _));
+            Assert.Equal(0.046, Parse(FxSamples.Aurora, out _).SuggestedFrameSeconds, 4);   // casi inmóvil: 20 fps
+        }
+
+        [Fact]
         public void Accepts_bom_comments_and_trailing_commas()
         {
             var def = Parse("\uFEFF{ \"engine\": 2, // comentario\n \"layers\": [ { \"type\": \"particles\", }, ], }", out _);

@@ -402,6 +402,22 @@ namespace KUID.Services
   ]
 }";
 
+        public const string Aurora = @"{
+  ""engine"": 2,
+  ""name"": ""Aurora boreal"",
+  ""behind"": true,
+  ""allowColor"": true,
+  ""layers"": [
+    {
+      ""type"": ""curtain"",
+      ""count"": 4,
+      ""colors"": [
+        ""#3DFFB0""
+      ]
+    }
+  ]
+}";
+
         public static IReadOnlyList<(string Id, string Json)> All { get; } = new[]
         {
             ("tormenta", Tormenta),
@@ -409,6 +425,7 @@ namespace KUID.Services
             ("confeti", Confeti),
             ("estrellas", Estrellas),
             ("meteoros", Meteoros),
+            ("aurora", Aurora),
         };
     }
 }
