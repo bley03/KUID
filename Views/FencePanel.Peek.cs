@@ -105,7 +105,7 @@ namespace KUID.Views
             _isCollapsed = false;
             ContentBorder.Visibility = Visibility.Visible;
 
-            CollapseIcon.Text = "\uE738";
+            SetCollapseIcon(false);
             BtnCollapse.ToolTip = "Colapsar";
 
             // Guard: ensure _expandedHeight is sensible and never crushed
@@ -147,6 +147,8 @@ namespace KUID.Views
                 Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Render,
                     new Action(RefreshUI));
             }
+
+            if (animate) PushPanelsBelow();   // no tapar a los panels de debajo
         }
 
         // Token used to cancel stale CollapseContent Completed callbacks
@@ -162,8 +164,9 @@ namespace KUID.Views
             // Guard: NEVER overwrite _expandedHeight here!
             // _expandedHeight represents the configured expanded height and must remain intact.
             _isCollapsed = true;
+            if (animate) RestorePushedPanels();   // los panels empujados vuelven a su sitio
 
-            CollapseIcon.Text = "\uE710";
+            SetCollapseIcon(true);
             BtnCollapse.ToolTip = "Expandir";
 
             if (animate)

@@ -208,6 +208,7 @@ namespace KUID.Views
                 Foreground        = new SolidColorBrush(Color.FromArgb(0xF0, 0xFF, 0xFF, 0xFF)),
                 FontWeight        = FontWeights.SemiBold,
                 FontSize          = 12,
+                FontFamily        = KUID.Services.FontChoices.Resolve(KUID.Services.FenceManager.Instance.Settings.DefaultTitleFont, "Segoe UI"),
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming      = TextTrimming.CharacterEllipsis,
                 Margin            = new Thickness(8, 0, 0, 0)
@@ -307,6 +308,7 @@ namespace KUID.Views
                         ? Brushes.White
                         : new SolidColorBrush(Color.FromArgb(0x80, 0xFF, 0xFF, 0xFF)),
                     FontSize   = 11,
+                    FontFamily = KUID.Services.FontChoices.Resolve(KUID.Services.FenceManager.Instance.Settings.DefaultTitleFont, "Segoe UI"),
                     FontWeight = isActive ? FontWeights.SemiBold : FontWeights.Normal,
                     VerticalAlignment = VerticalAlignment.Center,
                     MaxWidth   = 100,
@@ -425,7 +427,7 @@ namespace KUID.Views
                 // Icono REAL del acceso (antes se intentaba cargar la ruta del .exe/.lnk como si fuera una
                 // imagen y el icono salía siempre en blanco).
                 RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
-                img.Source = LoadIconCached(sc.Path ?? string.Empty);
+                img.Source = LoadIconCached(EffectiveTabPath(sc));
 
                 icon.Child = img;
 
@@ -434,12 +436,13 @@ namespace KUID.Views
                     Text            = sc.Name,
                     Foreground      = new SolidColorBrush(Color.FromArgb(0xC8, 0xFF, 0xFF, 0xFF)),
                     FontSize        = 9,
-                    TextWrapping    = TextWrapping.Wrap,
+                    FontFamily      = KUID.Services.FontChoices.Resolve(KUID.Services.FenceManager.Instance.Settings.DefaultLabelFont, "Segoe UI"),
+                    TextWrapping    = TextWrapping.NoWrap,
                     TextAlignment   = TextAlignment.Center,
                     TextTrimming    = TextTrimming.CharacterEllipsis,
                     HorizontalAlignment = HorizontalAlignment.Center,
-                    MaxHeight       = 24,
-                    Width           = 66
+                    MaxHeight       = 14,
+                    Width           = 62
                 };
 
                 var cell = new StackPanel
@@ -458,7 +461,7 @@ namespace KUID.Views
                         if (KUID.Services.ShellVirtualItems.IsVirtual(sc.Path)) KUID.Services.ShellVirtualItems.Open(sc.Path);
                         else System.Diagnostics.Process.Start(
                             new System.Diagnostics.ProcessStartInfo
-                            { FileName = sc.Path, UseShellExecute = true });
+                            { FileName = EffectiveTabPath(sc), UseShellExecute = true });
                     }
                     catch (System.Exception err) { Logger.Warn("No se pudo abrir el acceso directo", err); }
                 };
@@ -664,6 +667,15 @@ namespace KUID.Views
             }
         }
 
+        /// <summary>Ruta a abrir: la original si existe; si no, la copia privada del acceso (ver ShortcutVault).</summary>
+        private static string EffectiveTabPath(ShortcutData sc)
+        {
+            string p = sc.Path ?? string.Empty;
+            if (KUID.Services.ShellVirtualItems.IsVirtual(p) || System.IO.File.Exists(p) || System.IO.Directory.Exists(p)) return p;
+            if (!string.IsNullOrEmpty(sc.BackupPath) && System.IO.File.Exists(sc.BackupPath)) return sc.BackupPath!;
+            return p;
+        }
+
         private static bool AddShortcutToTab(FenceData tab, string path)
         {
             bool virt = KUID.Services.ShellVirtualItems.IsVirtual(path);
@@ -673,7 +685,9 @@ namespace KUID.Views
             tab.Shortcuts!.Add(new ShortcutData
             {
                 Name = virt ? KUID.Services.ShellVirtualItems.GetDisplayName(path) : System.IO.Path.GetFileNameWithoutExtension(path).TrimEnd(),
-                Path = path
+                Path = path,
+                BackupPath = KUID.Services.ShortcutVault.TryBackup(path),
+                FileId = KUID.Services.FileIdentity.TryGetId(path)
             });
             return true;
         }

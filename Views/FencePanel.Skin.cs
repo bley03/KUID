@@ -152,12 +152,20 @@ namespace KUID.Views
                 TitleText.FontWeight = fw;
                 TitleEdit.FontWeight = fw;
 
+                var titleFont = FontChoices.Resolve(TitleFont, "Bahnschrift, Segoe UI");
+                TitleText.FontFamily = titleFont;
+                TitleEdit.FontFamily = titleFont;
+
+                // Los nombres de los iconos se repintan en RefreshUI: solo hace falta si la fuente cambió.
+                string lf = FenceLook.NormFont(LabelFont);
+                if (!string.Equals(lf, _appliedLabelFont, StringComparison.Ordinal)) { _appliedLabelFont = lf; refreshIcons = true; }
+
                 string tc = AnimationThemes.NormalizeColor(TitleTextColor);
                 TitleText.Foreground = tc.Length > 0
                     ? new SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(tc))
                     : new SolidColorBrush(System.Windows.Media.Color.FromArgb(0xE8, 0xFF, 0xFF, 0xFF));
 
-                AccentBar.Visibility = ShowAccentBar ? Visibility.Visible : Visibility.Hidden;   // Hidden conserva el ancho de la columna
+                AccentBar.Visibility = ShowAccentBar && EffectiveFrame == FrameKind.None ? Visibility.Visible : Visibility.Hidden;   // Hidden conserva el ancho de la columna
                 // Hidden: no se dibuja ni ocupa ancho, pero la rueda / el panning siguen desplazando el contenido.
                 ContentScroll.VerticalScrollBarVisibility = ShowScrollBar ? ScrollBarVisibility.Auto : ScrollBarVisibility.Hidden;
 

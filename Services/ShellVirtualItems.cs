@@ -107,6 +107,21 @@ namespace KUID.Services
             return "Elemento del sistema";
         }
 
+        /// <summary>Vacía la Papelera de reciclaje de todas las unidades (el usuario ya confirmó). Devuelve true si quedó vacía.</summary>
+        public static bool EmptyRecycleBin()
+        {
+            try
+            {
+                const uint SHERB_NOCONFIRMATION = 0x1;
+                int hr = SHEmptyRecycleBin(IntPtr.Zero, null, SHERB_NOCONFIRMATION);
+                // 0 = correcto · 0x8000FFFF = ya estaba vacía (Windows lo devuelve como error aunque no lo es)
+                if (hr == 0 || hr == unchecked((int)0x8000FFFF)) return true;
+                Logger.Warn($"SHEmptyRecycleBin devolvió 0x{hr:X8}");
+                return false;
+            }
+            catch (Exception err) { Logger.Warn("No se pudo vaciar la Papelera", err); return false; }
+        }
+
         public static void Open(string path)
         {
             try { Process.Start(new ProcessStartInfo("explorer.exe", "shell:" + path) { UseShellExecute = true }); }
@@ -120,6 +135,8 @@ namespace KUID.Services
             finally { Marshal.FreeCoTaskMem(p); }
         }
 
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        private static extern int SHEmptyRecycleBin(IntPtr hwnd, string? pszRootPath, uint dwFlags);
         [DllImport("shell32.dll")] private static extern IntPtr ILCombine(IntPtr pidl1, IntPtr pidl2);
         [DllImport("shell32.dll")] private static extern void ILFree(IntPtr pidl);
         [DllImport("shell32.dll")] private static extern int SHGetNameFromIDList(IntPtr pidl, int sigdn, out IntPtr ppszName);

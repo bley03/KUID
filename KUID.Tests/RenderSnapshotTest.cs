@@ -33,8 +33,10 @@ namespace KUID.Tests
                 var encoder = new PngBitmapEncoder();
                 encoder.Frames.Add(BitmapFrame.Create(rtb));
 
-                string outPath = @"C:\Users\peral\.gemini\antigravity\brain\ae59113b-d280-4a63-876b-6dfd2ea167b2\current_render.png";
-                using (var fs = File.OpenWrite(outPath))
+                string outputDirectory = Path.Combine(Path.GetTempPath(), "KUID.Tests", "RenderSnapshot");
+                Directory.CreateDirectory(outputDirectory);
+                string outPath = Path.Combine(outputDirectory, "current_render.png");
+                using (var fs = File.Create(outPath))
                 {
                     encoder.Save(fs);
                 }

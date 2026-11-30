@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows.Media;
 using KUID.Models;
+using KUID.Services.Fx;
 
 namespace KUID.Services
 {
@@ -78,9 +79,29 @@ namespace KUID.Services
         public static int SanitizeFence(FenceData f, List<string>? notes = null)
         {
             int n = 0;
+            string persistedFxRecipeId = f.FxRecipeId?.Trim() ?? string.Empty;
             string label = string.IsNullOrWhiteSpace(f.Title) ? "(sin título)" : f.Title;
 
             if (f.Title == null) { f.Title = "Nuevo Fence"; n++; Note(notes, $"{label}: título vacío."); }
+
+            // Migrate the legacy Fence recipe id into the separated destination settings.
+            if (f.FxConfiguration == null)
+            {
+                string legacyRecipeId = f.FxRecipeId?.Trim() ?? string.Empty;
+                if (!FxLibrary.IsSafeId(legacyRecipeId)) legacyRecipeId = string.Empty;
+                f.FxConfiguration = new FxEffectSettings
+                {
+                    Enabled = legacyRecipeId.Length > 0,
+                    RecipeId = legacyRecipeId
+                };
+                if (legacyRecipeId.Length > 0) { n++; Note(notes, $"{label}: se migró la configuración FX clásica."); }
+            }
+            n += f.FxConfiguration.Sanitize();
+            if (f.FxRecipeId != f.FxConfiguration.RecipeId)
+            {
+                f.FxRecipeId = f.FxConfiguration.RecipeId;
+                n++;
+            }
 
             f.X = FixCoordinate(f.X, 100, label, "X", notes, ref n);
             f.Y = FixCoordinate(f.Y, 100, label, "Y", notes, ref n);
@@ -123,6 +144,8 @@ namespace KUID.Services
             lk = FenceLook.NormLabel(f.LabelMode); if (lk != f.LabelMode) { f.LabelMode = lk; n++; }
             lk = FenceLook.NormH(f.TitleAlign);  if (lk != f.TitleAlign) { f.TitleAlign = lk; n++; }
             lk = FenceLook.NormWeight(f.TitleWeight); if (lk != f.TitleWeight) { f.TitleWeight = lk; n++; }
+            lk = FenceLook.NormFont(f.TitleFont);     if (lk != (f.TitleFont ?? string.Empty)) { f.TitleFont = lk; n++; }
+            lk = FenceLook.NormFont(f.LabelFont);     if (lk != (f.LabelFont ?? string.Empty)) { f.LabelFont = lk; n++; }
             lk = AnimationThemes.NormalizeColor(f.TitleTextColor); if (lk != (f.TitleTextColor ?? string.Empty)) { f.TitleTextColor = lk; n++; }
             double lw = FenceLook.ClampBorder(f.BorderWidth);       if (lw != f.BorderWidth)    { f.BorderWidth = lw; n++; }
             double lr = FenceLook.ClampRadius(f.CornerRadius);      if (lr != f.CornerRadius)   { f.CornerRadius = lr; n++; }
@@ -139,6 +162,18 @@ namespace KUID.Services
             if (animSize != f.AnimationSize) { f.AnimationSize = animSize; n++; }
             double animWind = AnimationThemes.ClampWind(f.AnimationWind);
             if (animWind != f.AnimationWind) { f.AnimationWind = animWind; n++; }
+
+            // Migrate a pre-FX classic theme once, when the layout has neither a canonical FX
+            // configuration nor a previously assigned recipe ID. Keep AnimationTheme unchanged
+            // as the compatibility identifier and preserve its old tuning in FxEffectSettings.
+            if (string.IsNullOrWhiteSpace(persistedFxRecipeId) && string.IsNullOrWhiteSpace(f.FxConfiguration?.RecipeId) &&
+                FxLegacyThemeMigration.TryCreateSettings(f.AnimationTheme, f, out FxEffectSettings migratedFx))
+            {
+                f.FxConfiguration = migratedFx;
+                f.FxRecipeId = migratedFx.RecipeId;
+                n++;
+                Note(notes, $"{label}: el tema clásico «{f.AnimationTheme}» se migró a KUID FX («{migratedFx.RecipeId}»). Se conserva el identificador original.");
+            }
 
             if (f.IsFolderPortal && string.IsNullOrWhiteSpace(f.FolderPortalPath))
             {
@@ -297,6 +332,30 @@ namespace KUID.Services
             if (!Enum.IsDefined(typeof(IconSize),  s.DefaultIconSize))  { s.DefaultIconSize = d.DefaultIconSize; n++; }
 
             if (string.IsNullOrWhiteSpace(s.UpdateChannel)) { s.UpdateChannel = d.UpdateChannel; n++; }
+
+            // Desktop FX shares the same destination-settings contract as each Fence. Older flat
+            // fields remain mirrored so existing settings files and callers keep working.
+            if (s.DesktopFx == null)
+            {
+                s.DesktopFx = new FxEffectSettings
+                {
+                    Enabled = s.DesktopFxEnabled,
+                    RecipeId = s.DesktopFxRecipeId ?? d.DesktopFxRecipeId,
+                    Intensity = s.DesktopFxIntensity,
+                    Speed = s.DesktopFxSpeed,
+                    Colors = s.DesktopFxColors ?? new()
+                };
+            }
+            n += s.DesktopFx.Sanitize();
+            if (s.DesktopFxEnabled != s.DesktopFx.Enabled) { s.DesktopFxEnabled = s.DesktopFx.Enabled; n++; }
+            if (s.DesktopFxRecipeId != s.DesktopFx.RecipeId) { s.DesktopFxRecipeId = s.DesktopFx.RecipeId; n++; }
+            if (s.DesktopFxIntensity != s.DesktopFx.Intensity) { s.DesktopFxIntensity = s.DesktopFx.Intensity; n++; }
+            if (s.DesktopFxSpeed != s.DesktopFx.Speed) { s.DesktopFxSpeed = s.DesktopFx.Speed; n++; }
+            if (s.DesktopFxColors == null || !s.DesktopFxColors.SequenceEqual(s.DesktopFx.Colors, StringComparer.OrdinalIgnoreCase))
+            {
+                s.DesktopFxColors = new(s.DesktopFx.Colors);
+                n++;
+            }
 
             // Rendimiento / Gaming (Fase 5): perfil ilegible → Balanced; listas nulas → vacías; sin nulos ni repetidos.
             if (!Enum.IsDefined(typeof(PerformanceProfile), s.PerformanceProfile)) { s.PerformanceProfile = d.PerformanceProfile; n++; Note(notes, "Perfil de rendimiento inválido."); }

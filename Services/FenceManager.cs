@@ -359,7 +359,8 @@ namespace KUID.Services
             double cy = y ?? 120 + Fences.Count * 30;
 
             // Un panel nuevo nace con el estilo de los existentes (o con los valores por defecto).
-            var style = ResolveStyleForNewFence();
+            var existing = SnapshotExistingFenceData();
+            var style = ResolveStyleForNewFence(existing);
 
             var data = new FenceData
             {
@@ -377,6 +378,7 @@ namespace KUID.Services
                 ShowTitle = style.ShowTitle,
             };
             ApplyLookDefaults(data);
+            FenceEffectInheritance.Apply(data, existing);
 
             return CreateFenceFromData(data);
         }
@@ -385,22 +387,26 @@ namespace KUID.Services
         /// Estilo para un panel nuevo: el más común entre los paneles actuales si la opción está activa
         /// y hay alguno; si no, los valores por defecto de siempre.
         /// </summary>
-        private FenceStyle ResolveStyleForNewFence()
+        private FenceStyle ResolveStyleForNewFence(List<FenceData> snapshots)
         {
-            if (_settings.InheritStyleForNewFences && Fences.Count > 0)
+            if (_settings.InheritStyleForNewFences && snapshots.Count > 0)
             {
-                var snapshots = new List<FenceData>(Fences.Count);
-                foreach (var fence in Fences)
-                {
-                    try { snapshots.Add(fence.GetFenceData()); }
-                    catch (System.Exception err) { Logger.Warn("No se pudo leer el estilo de un panel (¿cerrándose?).", err); }
-                }
-
                 var inherited = FenceStyleInheritance.DominantStyle(snapshots);
                 if (inherited != null) return inherited;
             }
 
             return FenceStyle.FromSettings(_settings);
+        }
+
+        private List<FenceData> SnapshotExistingFenceData()
+        {
+            var snapshots = new List<FenceData>(Fences.Count);
+            foreach (var fence in Fences)
+            {
+                try { snapshots.Add(fence.GetFenceData()); }
+                catch (System.Exception err) { Logger.Warn("No se pudo leer la configuración de un Fence (¿cerrándose?).", err); }
+            }
+            return snapshots;
         }
 
         /// <summary>Un panel nuevo nace con el aspecto por defecto de Configuración Global (alineación, etiquetas, borde y título).</summary>
@@ -415,6 +421,8 @@ namespace KUID.Services
             d.TitleAlign     = FenceLook.NormH(s.DefaultTitleAlign);
             d.TitleFontSize  = FenceLook.ClampTitleSize(s.DefaultTitleFontSize);
             d.TitleWeight    = FenceLook.NormWeight(s.DefaultTitleWeight);
+            d.TitleFont      = FenceLook.NormFont(s.DefaultTitleFont);
+            d.LabelFont      = FenceLook.NormFont(s.DefaultLabelFont);
             d.TitleTextColor = AnimationThemes.NormalizeColor(s.DefaultTitleTextColor);
             d.ShowAccentBar  = s.DefaultShowAccentBar;
             d.ShowScrollBar  = s.DefaultShowScrollBar;
@@ -956,6 +964,7 @@ namespace KUID.Services
 
             Application.Current?.Dispatcher.Invoke(() =>
             {
+                FenceEffectInheritance.Apply(data, SnapshotExistingFenceData());
                 var fence = new Views.FencePanel(data);
                 fence.Closed += (_, _) =>
                 {
@@ -1315,7 +1324,6 @@ namespace KUID.Services
         private void ExitCore()
         {
             _autoSaveTimer?.Dispose();
-            _saveDebounceTimer?.Dispose();
             PerformanceCoordinator.Instance.Stop();
             PerformanceState.Changed -= OnPerformanceChanged;
             PeekService.Instance.Stop();
@@ -1327,6 +1335,9 @@ namespace KUID.Services
             // so Closed handlers don't overwrite the clean snapshot.
             SaveLayoutNow();
             SaveSettingsNow();
+            // SaveLayoutNow needs the debounce timer alive so it can cancel the pending save
+            // before forcing the final snapshot. Dispose it only after both final saves.
+            _saveDebounceTimer?.Dispose();
             _isExiting = true;
 
             // Liberar lo que sigue vivo: suscripción estática y hilos de escritura (ya vaciados arriba).

@@ -30,8 +30,12 @@ namespace KUID.Services
         private readonly DesktopChangeBatch _batch = new DesktopChangeBatch();
         private System.Threading.Timer? _debounce;
         private System.Threading.Timer? _restartTimer;
+        private System.Threading.Timer? _moveCheckTimer;   // detecta que el usuario cambió la ubicación de la carpeta Escritorio
+        private string _watchedDesktop = string.Empty;
+        private int _moveTicks;
         private const int DebounceMs = 1500;
         private const int RestartDelayMs = 2000;
+        private const int MoveCheckMs = 15000;
 
         // ── Public API ─────────────────────────────────────────────────────────
         public void Start()
@@ -41,6 +45,11 @@ namespace KUID.Services
                 if (_started) return;   // idempotente: nunca vigilantes duplicados
                 _started = true;
                 CreateWatchers();
+
+                // La carpeta Escritorio puede moverse mientras KUID está abierto (Propiedades → Ubicación,
+                // OneDrive…): cada pocos segundos se compara con la que se está vigilando.
+                _moveCheckTimer ??= new System.Threading.Timer(
+                    _ => CheckDesktopMoved(), null, MoveCheckMs, MoveCheckMs);
             }
         }
 
@@ -55,6 +64,8 @@ namespace KUID.Services
                 _debounce = null;
                 _restartTimer?.Dispose();
                 _restartTimer = null;
+                _moveCheckTimer?.Dispose();
+                _moveCheckTimer = null;
 
                 _batch.Drain();   // descarta lo pendiente
             }
@@ -63,15 +74,55 @@ namespace KUID.Services
         // ── Internal ──────────────────────────────────────────────────────────
         private void CreateWatchers()
         {
-            WatchFolder(
-                Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
-                ref _userWatcher);
+            _watchedDesktop = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+            WatchFolder(_watchedDesktop, ref _userWatcher);
 
             // Also watch the public desktop (shared shortcuts)
             string publicDesktop = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory));
             if (Directory.Exists(publicDesktop))
                 WatchFolder(publicDesktop, ref _publicWatcher);
+        }
+
+        /// <summary>Si la carpeta Escritorio cambió de sitio: se vuelve a vigilar la nueva y se reubican los accesos.</summary>
+        private void CheckDesktopMoved()
+        {
+            try
+            {
+                string current = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+                lock (_gate)
+                {
+                    if (!_started) return;
+                    if (string.Equals(current, _watchedDesktop, StringComparison.OrdinalIgnoreCase))
+                    {
+                        // Cada ~minuto se revalidan los accesos: así una carpeta movida fuera del escritorio se corrige sola.
+                        if (++_moveTicks % 4 == 0)
+                            Application.Current?.Dispatcher.BeginInvoke(
+                                System.Windows.Threading.DispatcherPriority.Background,
+                                new Action(RevalidateAllShortcuts));
+                        return;
+                    }
+
+                    Logger.Info($"La carpeta Escritorio cambió de «{_watchedDesktop}» a «{current}»; se reubican los accesos.");
+                    DisposeWatchers();
+                    CreateWatchers();
+                }
+
+                Application.Current?.Dispatcher.BeginInvoke(
+                    System.Windows.Threading.DispatcherPriority.Background,
+                    new Action(RevalidateAllShortcuts));
+            }
+            catch (Exception ex) { Logger.Warn("Error al comprobar la ubicación del Escritorio", ex); }
+        }
+
+        /// <summary>Revalida los accesos de todos los paneles (hilo de interfaz).</summary>
+        public static void RevalidateAllShortcuts()
+        {
+            foreach (var fence in FenceManager.Instance.Fences.ToList())
+            {
+                try { fence.RevalidateShortcuts(); }
+                catch (Exception ex) { Logger.Warn("Error al revalidar los accesos de un panel", ex); }
+            }
         }
 
         private void DisposeWatchers()
@@ -176,18 +227,23 @@ namespace KUID.Services
                     switch (type)
                     {
                         case WatcherChangeTypes.Deleted:
-                            sc.Name = $"⚠ {sc.Name}";
+                            // Antes se le escribía «⚠ » al nombre y se guardaba para siempre. Ahora el nombre queda
+                            // limpio: si hay copia privada el acceso sigue funcionando; si no, se marca como no disponible.
+                            ShortcutVault.Resolve(sc);
                             fence.RefreshUI();
                             break;
 
                         case WatcherChangeTypes.Renamed when oldPath != null:
                             sc.Path = path;
                             sc.Name = Path.GetFileNameWithoutExtension(path);
+                            sc.BackupPath = ShortcutVault.TryBackup(path);
+                            ShortcutVault.Resolve(sc);
                             fence.RefreshUI();
                             break;
 
                         case WatcherChangeTypes.Created:
                         case WatcherChangeTypes.Changed:
+                            ShortcutVault.Resolve(sc);
                             fence.ReloadShortcutIcon(sc);
                             break;
                     }

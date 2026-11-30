@@ -709,3 +709,40 @@ instalador y `update.json`. Súbelos a tu hosting (en GitHub: un release con la 
 - Sin firma de código, Windows SmartScreen puede mostrar un aviso al ejecutar el instalador la primera vez. Se quita firmando el instalador con un certificado (de pago).
 - El instalador es autocontenido (no exige tener .NET instalado), por eso pesa ~70-100 MB. Si algún día quieres que sea pequeño, se puede pasar a dependiente del runtime.
 - Para probar sin internet: sirve `dist\` en local (`python -m http.server 8000`) y usa `http://localhost:8000/update.json` (http solo se permite hacia localhost).
+
+---
+
+## Motor de efectos v2 (recetas)
+
+Los efectos ya no son «tipos» fijos con otro color: cada efecto es una **receta** (JSON) con capas de partículas
+y efectos de superficie. El motor solo aplica reglas, así que combinándolas salen efectos muy distintos sin tocar código.
+
+```
+Services/Fx/FxRecipe.cs       ← formato de la receta + validación (JSON hostil queda acotado)
+Services/Fx/FxSimulation.cs   ← simulación pura: emisores, fuerzas, ratón, ráfagas (con pruebas)
+Services/Fx/FxLibrary.cs      ← los 13 efectos incluidos (ids «fxr-…») + carga de efectos propios
+Services/Fx/FxStoreRecipes.cs ← recetas exclusivas de la tienda
+Views/FxOverlay.cs            ← dibujo WPF (mismo regulador FxThrottle, modo ahorro y pausas que el motor clásico)
+```
+
+**Efectos propios:** crea `Mods\mi_efecto.kuidfx` (JSON). Aparece en Configuración como «📦 nombre» y se usa como tema
+`fxr-mi_efecto`. Si el nombre coincide con uno incluido (p. ej. `sonar.kuidfx`), **sustituye** al incluido.
+También vale un `.kuid` con `"Layers"`. Los `.kuid` antiguos (`Type`/`Color`) siguen funcionando igual.
+
+Bloques de una receta: `Colors` (paleta), `Layers` (partículas) y `Surfaces` (barrido, cometa en el marco, respiración).
+Formas: `Dot, Glow, Streak, Ring, Spark, Poly, Glyph`. Zonas de emisión: `Area, Top, Bottom, Left, Right, Edges, Center, Cursor`.
+Fuerzas: `Gravity, Drag, Turbulence, Swirl, CenterPull, Attract` (+ atrae / − repele el cursor), `Wind`.
+Ratón: `Attract`, `HoverBoost`, `OnlyWhenHover`, `BurstOnClick`. Extras: `Trail` (estela), `LinkDistance` (hilos entre partículas).
+
+Ejemplo mínimo:
+
+```json
+{
+  "Name": "Mi enjambre",
+  "Colors": ["#FF6EC7", "#6EC7FF"],
+  "Layers": [
+    { "Shape": "Dot", "Trail": 8, "Rate": 30, "Max": 50, "Turbulence": 120,
+      "Attract": 500, "CursorRadius": 160, "Wrap": true, "LifeMin": 6, "LifeMax": 10 }
+  ]
+}
+```

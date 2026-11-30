@@ -1,5 +1,6 @@
 ﻿using KUID.Models;
 using KUID.Services;
+using KUID.Services.Fx;
 using FontAwesome.Sharp;
 using System;
 using System.Collections.Generic;
@@ -34,10 +35,44 @@ namespace KUID.Views
         private System.Windows.Threading.DispatcherTimer? _animTimer;
         private System.Windows.Controls.Canvas? _animCanvas;
 
-        public void ApplyAnimation(string theme)
+        public void ApplyAnimation(string theme, bool synchronizeFxConfiguration = false)
         {
             AnimationTheme = theme ?? "none";
             StopAnimation();
+
+            if (synchronizeFxConfiguration)
+            {
+                if (AnimationTheme == "none")
+                {
+                    FxEffectSettings disabled = FxConfiguration.Copy();
+                    disabled.Enabled = false;
+                    SetFxConfiguration(disabled);
+                    return;
+                }
+                if (FxLegacyThemeMigration.TryCreateSettings(AnimationTheme, GetFenceData(), out FxEffectSettings selectedFx))
+                    SetFxConfiguration(selectedFx);
+                else
+                {
+                    FxEffectSettings disabled = FxConfiguration.Copy();
+                    disabled.Enabled = false;
+                    SetFxConfiguration(disabled);
+                }
+            }
+
+            if (FxConfiguration.RecipeId.Length == 0 &&
+                FxLegacyThemeMigration.TryCreateSettings(AnimationTheme, GetFenceData(), out FxEffectSettings recoveredFx))
+                SetFxConfiguration(recoveredFx);
+
+            // A recipe-backed configuration owns the panel's effect path. Do not also start the
+            // legacy ParticleOverlay / DispatcherTimer renderer for the same persisted theme.
+            bool themeHasRecipe = FxLegacyThemeMigration.TryGetRecipeId(AnimationTheme, out string themeRecipeId);
+            bool configOwnsTheme = themeHasRecipe && string.Equals(FxConfiguration.RecipeId, themeRecipeId, StringComparison.Ordinal);
+            if (FxConfiguration.Enabled || configOwnsTheme || FxConfiguration.RecipeId.Length > 0)
+            {
+                if (IsLoaded)
+                    (Application.Current as App)?.FxPanelEffects?.RegisterFence(this, PanelFxVisual, FxConfiguration);
+                return;
+            }
 
             if (AnimationTheme == "none") return;
 
@@ -56,7 +91,7 @@ namespace KUID.Views
                     System.Diagnostics.Process.GetCurrentProcess().MainModule!.FileName)!,
                 "Mods");
             string modFile = System.IO.Path.Combine(modsDir, AnimationTheme + ".kuid");
-            if (System.IO.File.Exists(modFile))
+            if (ModsFeature.Enabled && System.IO.File.Exists(modFile))
             {
                 LoadModAnimation(modFile);
                 return;
@@ -78,11 +113,13 @@ namespace KUID.Views
             }
             _animCanvas = null;
 
+            PreviewMouseLeftButtonDown -= FxPointerButton;
+            PreviewMouseLeftButtonUp   -= FxPointerButton;
             if (_fxOverlay != null)
             {
                 _fxOverlay.Stop();
-                if (MainBorder.Child is System.Windows.Controls.Grid fxHost)
-                    fxHost.Children.Remove(_fxOverlay.Visual);
+                if (_fxOverlay is UIElement fxEl && MainBorder.Child is System.Windows.Controls.Grid fxHost)
+                    fxHost.Children.Remove(fxEl);
                 _fxOverlay = null;
                 UpdateGlowEffect();
             }
@@ -92,6 +129,14 @@ namespace KUID.Views
 
         private void StartBuiltinAnimation(string theme)
         {
+            // Motor de recetas (fxr-*): efectos declarativos con capas, ratón y efectos de superficie.
+            if (FxLibrary.IsRecipeTheme(theme))
+            {
+                if (FxLibrary.TryResolve(theme, ModsFolderPath, out FxRecipe fxr)) StartRecipe(fxr);
+                else Logger.Warn($"Efecto «{theme}» no encontrado en el catálogo ni en la carpeta Mods.");
+                return;
+            }
+
             // Temas de partículas (fx-*): una sola capa de dibujo con un único temporizador.
             if (AnimationThemes.TryGetKind(theme, out ParticleKind fxKind))
             {
@@ -288,7 +333,7 @@ namespace KUID.Views
         }
 
         // ── Temas de partículas (fx-*) ─────────────────────────────────────────
-        private IFxLayer? _fxOverlay;   // ParticleOverlay (motor antiguo) o FxOverlay (motor v2)
+        private IFxLayer? _fxOverlay;
         private ParticleKind _fxKind;
         private string? _fxBaseColor;
         private double _fxBaseSpeed = 1.0, _fxBaseDensity = 1.0;
@@ -328,43 +373,53 @@ namespace KUID.Views
         /// <summary>Reaplica color / velocidad / densidad del panel sobre la animación en marcha (sin reiniciarla).</summary>
         public void UpdateAnimationTuning()
         {
-            if (_fxOverlay is ParticleOverlay particles)
-                particles.Configure(ResolveFxColor(), ResolveFxSpeed(), ResolveFxDensity(), AnimationBrightness, AnimationSize, AnimationWind, AnimationLayerColors);
-            else if (_fxOverlay is FxOverlay fx)
-                fx.ApplyTuning(ResolveFxColorOverride(), ResolveFxSpeed(), ResolveFxDensity(), AnimationBrightness, AnimationSize, AnimationWind);
+            if (FxConfiguration.Enabled && FxLegacyThemeMigration.TryCreateSettings(AnimationTheme, GetFenceData(), out FxEffectSettings migrated))
+            {
+                SetFxConfiguration(migrated);
+                return;
+            }
+            if (_fxOverlay is ParticleOverlay po)
+                po.Configure(ResolveFxColor(), ResolveFxSpeed(), ResolveFxDensity(), AnimationBrightness, AnimationSize, AnimationWind, AnimationLayerColors);
+            else if (_fxOverlay is FxOverlay fo)
+                fo.Configure(ResolveFxOverrideColors(), ResolveFxSpeed(), ResolveFxDensity(), AnimationBrightness, AnimationSize, AnimationWind);
         }
 
-        /// <summary>Pone en marcha un efecto del motor v2 (mod .kuid con «engine»: 2).</summary>
-        private void StartFxTheme(FxDefinition definition)
+        // ── Motor de recetas ───────────────────────────────────────────────
+        private void StartRecipe(FxRecipe recipe)
         {
             if (MainBorder.Child is not System.Windows.Controls.Grid host)
             {
-                Logger.Warn("Efecto v2: el panel no tiene el contenedor esperado.");
+                Logger.Warn("Efecto: el panel no tiene el contenedor esperado.");
                 return;
             }
 
-            _fxBaseColor   = null;   // un efecto v2 trae sus propios colores; solo el color del panel los sustituye
+            _fxBaseColor   = null;
             _fxBaseSpeed   = 1.0;
             _fxBaseDensity = 1.0;
 
             FxThrottle.ApplyFpsCap(FenceManager.Instance.Settings.AnimationFpsCap);
-            var overlay = new FxOverlay(definition) { IsHitTestVisible = false };
-            overlay.ApplyTuning(ResolveFxColorOverride(), ResolveFxSpeed(), ResolveFxDensity(), AnimationBrightness, AnimationSize, AnimationWind);
+            var overlay = new FxOverlay(recipe) { IsHitTestVisible = false };
+            overlay.Configure(ResolveFxOverrideColors(), ResolveFxSpeed(), ResolveFxDensity(), AnimationBrightness, AnimationSize, AnimationWind);
             overlay.SetEnergySaver(FenceManager.Instance.Settings.AnimationIdleSleep);
-            overlay.Suspend(_restInvisible);   // si el panel está invisible (Fantasma al 0 %), nace en pausa
-            if (definition.Behind) host.Children.Insert(0, overlay);
+            overlay.Suspend(_restInvisible);
+            if (overlay.BehindIcons) host.Children.Insert(0, overlay);
             else host.Children.Add(overlay);
             _fxOverlay = overlay;
-            UpdateGlowEffect();   // sin brillo exterior mientras haya efectos
-            Logger.Info($"Animación: efecto v2 «{definition.Name}» iniciado (tema «{AnimationTheme}»).");
+
+            PreviewMouseLeftButtonDown += FxPointerButton;
+            PreviewMouseLeftButtonUp   += FxPointerButton;
+            UpdateGlowEffect();
+            Logger.Info($"Animación: efecto «{recipe.Id}» iniciado (tema «{AnimationTheme}»).");
         }
 
-        // Color que el usuario fuerza sobre un efecto v2 (null = respetar los colores del efecto).
-        private System.Windows.Media.Color? ResolveFxColorOverride()
+        private void FxPointerButton(object sender, MouseButtonEventArgs e) =>
+            (_fxOverlay as FxOverlay)?.OnPointerButton(e);
+
+        /// <summary>Lista de colores que el usuario fuerza sobre un efecto del motor nuevo; vacío = los colores propios del efecto.</summary>
+        private string ResolveFxOverrideColors()
         {
-            string hex = AnimationThemes.NormalizeColor(AnimationColor);
-            if (hex.Length == 0) return null;
-            return (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
+            string list = AnimationThemes.NormalizeColorList(AnimationLayerColors);
+            return list.Length > 0 ? list : AnimationThemes.NormalizeColor(AnimationColor);
         }
 
         // Prioridad del color: el del panel → el del tema/mod → el predeterminado del tipo.
@@ -387,16 +442,11 @@ namespace KUID.Views
             {
                 var json = System.IO.File.ReadAllText(filePath);
 
-                // Efecto del motor v2 («engine»: 2): se valida y se dibuja con FxOverlay.
-                if (FxParser.IsEngineV2(json))
+                // Efecto con capas (receta del motor nuevo): mismo archivo .kuid, formato ampliado.
+                if (FxRecipe.LooksLikeRecipe(json))
                 {
-                    if (FxParser.TryParse(json, out FxDefinition fxDefinition, out int skippedLayers, out string fxError))
-                    {
-                        if (skippedLayers > 0)
-                            Logger.Warn($"Efecto v2 «{System.IO.Path.GetFileName(filePath)}»: {skippedLayers} capa(s) omitida(s) por no ser válidas.");
-                        StartFxTheme(fxDefinition);
-                    }
-                    else Logger.Warn($"Efecto v2 «{System.IO.Path.GetFileName(filePath)}» no válido: {fxError}");
+                    if (FxRecipe.TryParse(json, out FxRecipe modRecipe, out string recipeError)) StartRecipe(modRecipe);
+                    else Logger.Warn($"Efecto «{System.IO.Path.GetFileName(filePath)}» no válido: {recipeError}");
                     return;
                 }
 

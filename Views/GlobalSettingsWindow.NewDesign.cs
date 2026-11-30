@@ -1,5 +1,6 @@
 ﻿using KUID.Models;
 using KUID.Services;
+using KUID.Services.Fx;
 using System;
 using System.Diagnostics;
 using System.Linq;
@@ -74,6 +75,7 @@ namespace KUID.Views
 
             Color c = dlg.SelectedColor;
             TbAnimColor.Text = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
+            TbAuroraColors.Text = string.Empty;   // un color único sustituye a las capas
             ApplyAnimationToAll(restart: false);
         }
 
@@ -218,14 +220,24 @@ namespace KUID.Views
             if (dot != null) dot.Visibility = selected ? Visibility.Visible : Visibility.Hidden;
         }
 
+        private static bool SameAnimTheme(string cardTag, string current)
+        {
+            if (string.Equals(cardTag, current, StringComparison.Ordinal)) return true;
+            if (cardTag == "none" || current == "none") return false;
+            return FxLegacyThemeMigration.TryGetRecipeId(cardTag, out string a) &&
+                   FxLegacyThemeMigration.TryGetRecipeId(current, out string b) &&
+                   string.Equals(a, b, StringComparison.Ordinal);
+        }
+
         private void UpdateCardSelection()
         {
             if (_themeCards == null)
             {
                 var all = new List<Button>();
                 CollectButtons(PageAppearance, all);
+                CollectButtons(PageEffects, all);
                 _themeCards = all.Where(b => ThemePresets.ContainsKey((string)b.Tag)).ToList();
-                _animCards  = all.Where(b => ((string)b.Tag) == "none" || ((string)b.Tag).StartsWith("fx-", StringComparison.Ordinal)).ToList();
+                _animCards  = all.Where(b => ((string)b.Tag) == "none" || ((string)b.Tag).StartsWith("fx-", StringComparison.Ordinal) || ((string)b.Tag).StartsWith("fxr-", StringComparison.Ordinal)).ToList();
             }
 
             // Tema rápido: se marca solo si los 3 colores actuales coinciden con el preset (la opacidad no cuenta).
@@ -237,7 +249,7 @@ namespace KUID.Views
 
             // Tema animado: el que tenga el combo de efecto.
             string anim = (CbAnimTheme.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "none";
-            foreach (var b in _animCards) SetCardSelected(b, (string)b.Tag == anim);
+            foreach (var b in _animCards) SetCardSelected(b, SameAnimTheme((string)b.Tag, anim));
             UpdateHero();
         }
 
@@ -254,6 +266,13 @@ namespace KUID.Views
                 if (e.Key == System.Windows.Input.Key.K &&
                     (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) != 0)
                 {
+                    // Con la página Tienda abierta, Ctrl+K busca efectos en vez de saltar entre secciones.
+                    if (StoreHost.Content is StorePanel store && store.IsVisible)
+                    {
+                        store.FocusSearch();
+                        e.Handled = true;
+                        return;
+                    }
                     TbSearch.Focus();
                     TbSearch.SelectAll();
                     e.Handled = true;
@@ -290,8 +309,8 @@ namespace KUID.Views
         private static readonly (string Nav, string Aliases)[] SearchAliases =
         {
             ("NavHome",        "inicio tareas ayuda guia empezar"),
-            ("NavAppearance",  "tema temas colores color fondo borde titulo tinte transparencia opacidad animado animados particulas animacion velocidad densidad brillo viento lluvia nieve aurora"),
-            ("NavStore",       "tienda efectos animaciones instalar gratis catalogo comprar descargar nuevos"),
+            ("NavAppearance",  "apariencia tema temas colores color fondo borde titulo tinte transparencia opacidad aplicar todos propagar estilo"),
+            ("NavEffects",     "efectos animado animados particulas animacion velocidad densidad brillo viento lluvia nieve aurora luz borde fx studio tienda instalar gratis catalogo comprar descargar nuevos"),
             ("NavIcons",       "iconos tamano etiquetas nombres ocultar alinear alineacion centro izquierda derecha animacion hover raton globo ruta tooltip abrir"),
             ("NavFrame",       "marco borde bordes esquinas redondeo barra titulo texto fuente acento botones candado anclar colapsar skin imagen png decoracion galeria"),
             ("NavBehavior",    "comportamiento modo estatico autoroll colapsado snap iman imantar guias cuadricula grid reposo fantasma invisible oled barra limpia"),
@@ -301,7 +320,6 @@ namespace KUID.Views
             ("NavPerformance", "rendimiento perfil equilibrado ahorro bateria portatil gaming juego juegos recursos fps fluidez pantalla completa animaciones pausar gpu"),
             ("NavStorage",     "almacenamiento datos rutas copias respaldo backup"),
             ("NavMods",        "mods extensiones shaders complementos kuid"),
-            ("NavApply",       "aplicar todos propagar restaurar valores"),
         };
 
         private List<(RadioButton Nav, string[] Words, string Full)>? _searchIndex;
@@ -332,6 +350,7 @@ namespace KUID.Views
             var index = new List<(RadioButton, string[], string)>();
             foreach (var (nav, page) in NavPages())
             {
+                if (nav.Visibility != Visibility.Visible) continue;   // p. ej. Mods mientras esté apagado
                 string aliases = SearchAliases.FirstOrDefault(a => a.Nav == nav.Name).Aliases ?? "";
                 string full = Fold(aliases + " " + CollectPageText(page));
                 index.Add((nav, full.Split(new[] { ' ', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries), full));
@@ -390,6 +409,7 @@ namespace KUID.Views
 
                 LoadSettings();
                 LoadPerformanceSettings();
+                RefreshHomeQuick();
                 LoadLookControls();
                 LoadSkinControls();
                 UpdatePreviews();

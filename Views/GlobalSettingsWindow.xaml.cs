@@ -1,5 +1,6 @@
 ﻿using KUID.Models;
 using KUID.Services;
+using KUID.Services.Fx;
 using System;
 using System.Diagnostics;
 using System.Linq;
@@ -32,6 +33,8 @@ namespace KUID.Views
             public Grid FxHost { get; set; } = null!;
             public ParticleOverlay? FxOverlay { get; set; }
             public ParticleKind? CurrentKind { get; set; }
+            public KUID.Views.FxOverlay? RecipeOverlay { get; set; }   // calificado: este tipo ya tiene una propiedad llamada FxOverlay
+            public string? CurrentRecipeId { get; set; }
             public List<Image> ShortcutImages { get; set; } = new();
         }
 
@@ -40,10 +43,16 @@ namespace KUID.Views
         public GlobalSettingsWindow()
         {
             InitializeComponent();
+            // Mods apagado por ahora: sin página en el menú. La tienda es independiente (StoreState).
+            NavMods.Visibility = ModsFeature.Enabled ? Visibility.Visible : Visibility.Collapsed;
+            StoreState.Default.Changed += OnStoreStateChanged;
+            Closed += (_, _) => StoreState.Default.Changed -= OnStoreStateChanged;
             _s = FenceManager.Instance.Settings;
             LoadSettings();
             LoadPerformanceSettings();
+            RefreshHomeQuick();
             LoadAnimationSettings();
+            LoadBorderFxSettings();
             TbStoragePath.Text = StorageService.StorageInfo;
             InitializeLivePreview();
             UpdateAnimColorSwatch();
@@ -73,9 +82,11 @@ namespace KUID.Views
             foreach (var (nav, page) in NavPages())
                 page.Visibility = ReferenceEquals(sender, nav) ? Visibility.Visible : Visibility.Collapsed;
 
-            if      (sender == NavPerformance) UpdatePerfStatus();
+            if      (sender == NavHome)        RefreshHomeQuick();
+            else if (sender == NavAppearance)  MoveLivePreview(PageAppearance, 2);
+            else if (sender == NavEffects)     MoveLivePreview(PageEffects, 3);
+            else if (sender == NavPerformance) UpdatePerfStatus();
             else if (sender == NavMods)        RefreshModsList();
-            else if (sender == NavStore)       EnsureStorePanel();
         }
 
         /// <summary>Cada botón de la barra lateral con su página, en el orden del menú.</summary>
@@ -83,7 +94,7 @@ namespace KUID.Views
         {
             (NavHome,        PageHome),
             (NavAppearance,  PageAppearance),
-            (NavStore,       PageStore),
+            (NavEffects,     PageEffects),
             (NavIcons,       PageIcons),
             (NavFrame,       PageFrame),
             (NavBehavior,    PageBehavior),
@@ -93,7 +104,6 @@ namespace KUID.Views
             (NavPerformance, PagePerformance),
             (NavStorage,     PageStorage),
             (NavMods,        PageMods),
-            (NavApply,       PageApply),
         };
 
         /// <summary>Las tarjetas de Inicio llevan en Tag el nombre del botón de la barra lateral al que saltan.</summary>
@@ -123,6 +133,11 @@ namespace KUID.Views
             SelectByTag(CbIconLaunchAnim, IconAnimationModes.NormLaunch(_s.IconLaunchAnim));
             SelectByTag(CbIconTooltip,    IconTooltipModes.Resolve(_s.IconTooltipMode, _s.ShowPathTooltip));
             CbAutoHideTitleButtons.IsChecked = _s.AutoHideTitleButtons;
+            CbPushPanels.IsChecked = _s.PushPanelsOnExpand;
+            SelectByTag(CbTitleIconStyle, TitleIconSets.Norm(_s.TitleIconStyle));
+            RefreshTitleIconPreview();
+            RefreshFrameColorSwatch();
+            SelectByTag(CbPanelFrame, FrameKinds.All[(int)FrameKinds.Parse(_s.PanelFrameStyle)]);
             CbEnableSnapping.IsChecked     = _s.EnableSnapping;
             CbSnapScreenEdges.IsChecked    = _s.SnapToScreenEdges;
             CbSnapScreenCenter.IsChecked   = _s.SnapToScreenCenter;
@@ -226,6 +241,14 @@ namespace KUID.Views
                 _ => 36
             };
 
+            // Efecto del motor de recetas (fxr-*): se resuelve una sola vez y cada panel de muestra crea su propia capa.
+            FxRecipe? previewRecipe = null;
+            if (PerformanceState.Current.Animations && FxLibrary.IsRecipeTheme(animTheme)
+                && FxLibrary.TryResolve(animTheme, ModsFolder, out FxRecipe resolvedRecipe))
+                previewRecipe = resolvedRecipe;
+            string previewOverride = AnimationThemes.NormalizeColorList(TbAuroraColors?.Text);
+            if (previewOverride.Length == 0) previewOverride = AnimationThemes.NormalizeColor(TbAnimColor?.Text);
+
             foreach (var p in _previewPanels)
             {
                 if (bg != null) p.BackgroundBorder.Background = bg;
@@ -246,6 +269,33 @@ namespace KUID.Views
                 {
                     img.Width = iconDimension;
                     img.Height = iconDimension;
+                }
+
+                if (previewRecipe != null)
+                {
+                    if (p.FxOverlay != null)
+                    {
+                        p.FxHost.Children.Clear();
+                        p.FxOverlay = null;
+                        p.CurrentKind = null;
+                    }
+                    if (p.RecipeOverlay == null || p.CurrentRecipeId != animTheme)
+                    {
+                        p.RecipeOverlay?.Stop();
+                        p.FxHost.Children.Clear();
+                        p.RecipeOverlay = new FxOverlay(previewRecipe) { IsHitTestVisible = false };
+                        p.CurrentRecipeId = animTheme;
+                        p.FxHost.Children.Add(p.RecipeOverlay);
+                    }
+                    p.RecipeOverlay.Configure(previewOverride, speed, density);
+                    continue;
+                }
+                if (p.RecipeOverlay != null)
+                {
+                    p.RecipeOverlay.Stop();
+                    p.FxHost.Children.Clear();
+                    p.RecipeOverlay = null;
+                    p.CurrentRecipeId = null;
                 }
 
                 if (hasParticles && PerformanceState.Current.Animations)
@@ -322,17 +372,29 @@ namespace KUID.Views
         private void EnsureStorePanel()
         {
             if (StoreHost.Content != null) return;
-            var panel = new StorePanel();
-            panel.ModsChanged += () =>
-            {
-                RefreshModsList();
-                RefreshModThemeItems();
-            };
-            StoreHost.Content = panel;
+            // Instalar o quitar actualiza Temas por sí solo (StoreState.Changed → OnStoreStateChanged).
+            StoreHost.Content = new StorePanel();
         }
 
-        /// <summary>Atajo de la página Mods hacia la página Tienda.</summary>
-        private void BtnOpenStore_Click(object sender, RoutedEventArgs e) => NavStore.IsChecked = true;
+        /// <summary>Atajo hacia la tienda: abre Efectos en la pestaña Tienda.</summary>
+        private void BtnOpenStore_Click(object sender, RoutedEventArgs e)
+        {
+            NavEffects.IsChecked = true;
+            RbEffTabStore.IsChecked = true;
+        }
+
+        /// <summary>Pestañas de Efectos: «Mis efectos» (biblioteca y ajustes) y «Tienda de efectos».</summary>
+        private void EffectsTab_Checked(object sender, RoutedEventArgs e)
+        {
+            // Checked se dispara durante InitializeComponent, antes de que existan los paneles.
+            if (EffectsLibraryPanel == null || EffectsStorePanel == null || RbEffTabStore == null) return;
+            bool store = RbEffTabStore.IsChecked == true;
+            EffectsLibraryPanel.Visibility = store ? Visibility.Collapsed : Visibility.Visible;
+            EffectsStorePanel.Visibility   = store ? Visibility.Visible   : Visibility.Collapsed;
+            if (LivePreviewCard != null && LivePreviewCard.Parent == PageEffects)
+                LivePreviewCard.Visibility = store ? Visibility.Collapsed : Visibility.Visible;
+            if (store) EnsureStorePanel();
+        }
 
         private void BtnCreateSampleMod_Click(object sender, RoutedEventArgs e)
         {

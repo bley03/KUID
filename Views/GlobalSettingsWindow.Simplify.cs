@@ -66,7 +66,7 @@ namespace KUID.Views
 
         private void ApplyViewMode(bool simple)
         {
-            foreach (var page in new Panel?[] { PageAppearance, PageBehavior, PagePerformance, PageSystem })
+            foreach (var page in new Panel?[] { PageAppearance, EffectsLibraryPanel, PageBehavior, PagePerformance, PageSystem })
             {
                 if (page == null) continue;
                 foreach (var card in page.Children.OfType<Border>())

@@ -13,26 +13,21 @@ namespace KUID.Services
     /// <summary>Catálogo de temas de partículas y límites de personalización. LÓGICA PURA (sin WPF).</summary>
     public static class AnimationThemes
     {
-        public const double MinSpeed = 0.1,  MaxSpeed = 4.0;
-        public const double MinDensity = 0.0, MaxDensity = 3.0;
-        public const double MinBrightness = 0.2, MaxBrightness = 2.0;
-        public const double MinSize = 0.5, MaxSize = 2.5;
-        public const double MinWind = -1.0, MaxWind = 1.0;
+        public const double MinSpeed = KUID.Services.Fx.FxValueRules.MinSpeed, MaxSpeed = KUID.Services.Fx.FxValueRules.MaxSpeed;
+        public const double MinDensity = KUID.Services.Fx.FxValueRules.MinDensity, MaxDensity = KUID.Services.Fx.FxValueRules.MaxDensity;
+        public const double MinBrightness = KUID.Services.Fx.FxValueRules.MinBrightness, MaxBrightness = KUID.Services.Fx.FxValueRules.MaxBrightness;
+        public const double MinSize = KUID.Services.Fx.FxValueRules.MinSize, MaxSize = KUID.Services.Fx.FxValueRules.MaxSize;
+        public const double MinWind = KUID.Services.Fx.FxValueRules.MinWind, MaxWind = KUID.Services.Fx.FxValueRules.MaxWind;
 
-        public static double ClampSpeed(double v) =>
-            double.IsNaN(v) || double.IsInfinity(v) ? 1.0 : Math.Clamp(v, MinSpeed, MaxSpeed);
+        public static double ClampSpeed(double v) => KUID.Services.Fx.FxValueRules.ClampSpeed(v);
 
-        public static double ClampDensity(double v) =>
-            double.IsNaN(v) || double.IsInfinity(v) ? 1.0 : Math.Clamp(v, MinDensity, MaxDensity);
+        public static double ClampDensity(double v) => KUID.Services.Fx.FxValueRules.ClampDensity(v);
 
-        public static double ClampBrightness(double v) =>
-            double.IsNaN(v) || double.IsInfinity(v) ? 1.0 : Math.Clamp(v, MinBrightness, MaxBrightness);
+        public static double ClampBrightness(double v) => KUID.Services.Fx.FxValueRules.ClampBrightness(v);
 
-        public static double ClampSize(double v) =>
-            double.IsNaN(v) || double.IsInfinity(v) ? 1.0 : Math.Clamp(v, MinSize, MaxSize);
+        public static double ClampSize(double v) => KUID.Services.Fx.FxValueRules.ClampSize(v);
 
-        public static double ClampWind(double v) =>
-            double.IsNaN(v) || double.IsInfinity(v) ? 0.0 : Math.Clamp(v, MinWind, MaxWind);
+        public static double ClampWind(double v) => KUID.Services.Fx.FxValueRules.ClampWind(v);
 
         /// <summary>«fx-rain» → Rain. Los temas antiguos (pulse, glow…) no son de partículas y devuelven false.</summary>
         public static bool TryGetKind(string? themeId, out ParticleKind kind)
@@ -96,32 +91,11 @@ namespace KUID.Services
 
         /// <summary>«#3DFFB0, #38BDF8, f0f» → «#3DFFB0,#38BDF8,#FF00FF». Descarta lo inválido; máx. 5 colores; vacío = automático.</summary>
         public static string NormalizeColorList(string? list)
-        {
-            if (string.IsNullOrWhiteSpace(list)) return string.Empty;
-            var ok = new System.Collections.Generic.List<string>();
-            foreach (string part in list.Split(',', ';', ' '))
-            {
-                string c = NormalizeColor(part);
-                if (c.Length > 0 && ok.Count < 5) ok.Add(c);
-            }
-            return string.Join(",", ok);
-        }
+            => KUID.Services.Fx.FxValueRules.NormalizeColorList(list);
 
         /// <summary>«f80», «#FF8800» o «ff8800» → «#FF8800». Cualquier otra cosa (incluido vacío) → cadena vacía = «usar el color del tema».</summary>
         public static string NormalizeColor(string? hex)
-        {
-            if (string.IsNullOrWhiteSpace(hex)) return string.Empty;
-            string h = hex.Trim();
-            if (h.StartsWith("#", StringComparison.Ordinal)) h = h.Substring(1);
-
-            if (h.Length == 3) h = string.Concat(h[0], h[0], h[1], h[1], h[2], h[2]);
-            if (h.Length != 6) return string.Empty;
-
-            foreach (char c in h)
-                if (!Uri.IsHexDigit(c)) return string.Empty;
-
-            return "#" + h.ToUpperInvariant();
-        }
+            => KUID.Services.Fx.FxValueRules.NormalizeColor(hex);
     }
 
     /// <summary>

@@ -20,6 +20,14 @@
 
   <ItemGroup>
     <ProjectReference Include="..\KUID.csproj" />
+    <ProjectReference Include="..\KUID.Fx.Runtime\KUID.Fx.Runtime.csproj">
+      <SetTargetFramework>TargetFramework=net8.0</SetTargetFramework>
+      <SkipGetTargetFrameworkProperties>true</SkipGetTargetFrameworkProperties>
+    </ProjectReference>
+    <ProjectReference Include="..\KUID.Fx.Core\KUID.Fx.Core.csproj">
+      <SetTargetFramework>TargetFramework=net8.0</SetTargetFramework>
+      <SkipGetTargetFrameworkProperties>true</SkipGetTargetFrameworkProperties>
+    </ProjectReference>
   </ItemGroup>
 
 </Project>

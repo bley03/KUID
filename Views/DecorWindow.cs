@@ -531,6 +531,7 @@ namespace KUID.Views
         private ContextMenu BuildMenu()
         {
             var menu = new ContextMenu();
+            menu.Opened += (_, _) => KUID.Services.OutsideClickCloser.Watch(menu);   // ventana sin foco: cierra al pulsar fuera
 
             _lockItem = Item("", () =>
             {

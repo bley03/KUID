@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Windows.Media;
+using KUID.Services.Fx;
 
 namespace KUID.Models
 {
@@ -8,11 +9,50 @@ namespace KUID.Models
     public enum IconSize { Small = 32, Medium = 48, Large = 64 }
 
     /// <summary>Runtime shortcut (includes loaded ImageSource icon).</summary>
-    public class FenceShortcut
+    public class FenceShortcut : System.ComponentModel.INotifyPropertyChanged
     {
-        public string Name { get; set; } = string.Empty;
+        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+        private void Raise(string name) =>
+            PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(name));
+
+        public const string RecycleBinPath = "::{645FF040-5081-101B-9F08-00AA002F954E}";
+
+        private string _name = string.Empty;
+        public string Name
+        {
+            get => _name;
+            set { if (_name == value) return; _name = value; Raise(nameof(Name)); Raise(nameof(DisplayName)); }
+        }
+
+        /// <summary>Ruta original del acceso (la que el usuario arrastró).</summary>
         public string Path { get; set; } = string.Empty;
-        public ImageSource? Icon { get; set; }
+
+        /// <summary>Copia privada del .lnk/.url en %AppData%\KUID\Shortcuts: sigue funcionando aunque el usuario lo borre del escritorio.</summary>
+        public string BackupPath { get; set; } = string.Empty;
+
+        /// <summary>ID interno de Windows del archivo/carpeta: permite encontrarlo si el usuario lo mueve dentro del mismo disco.</summary>
+        public string FileId { get; set; } = string.Empty;
+
+        private ImageSource? _icon;
+        public ImageSource? Icon
+        {
+            get => _icon;
+            set { _icon = value; Raise(nameof(Icon)); }
+        }
+
+        private bool _isMissing;
+        /// <summary>true cuando ni la ruta original ni la copia privada existen (o el .lnk apunta a algo desinstalado).</summary>
+        public bool IsMissing
+        {
+            get => _isMissing;
+            set { if (_isMissing == value) return; _isMissing = value; Raise(nameof(IsMissing)); Raise(nameof(DisplayName)); }
+        }
+
+        /// <summary>Nombre que se pinta bajo el icono: el nombre real queda limpio, el aviso ⚠ solo es visual.</summary>
+        public string DisplayName => _isMissing ? "⚠ " + _name : _name;
+
+        public bool IsRecycleBin =>
+            string.Equals(Path, RecycleBinPath, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Serializable shortcut (only name + path, no ImageSource).</summary>
@@ -20,6 +60,10 @@ namespace KUID.Models
     {
         public string Name { get; set; } = string.Empty;
         public string Path { get; set; } = string.Empty;
+        /// <summary>Copia privada del acceso (.lnk/.url). Opcional: los layouts antiguos no la tienen.</summary>
+        public string? BackupPath { get; set; }
+        /// <summary>ID interno de Windows (ver FileIdentity). Opcional: los layouts antiguos no lo tienen.</summary>
+        public string? FileId { get; set; }
     }
 
     /// <summary>Complete serializable state of one fence panel.</summary>
@@ -43,7 +87,15 @@ namespace KUID.Models
         public string Title          { get; set; } = "Nuevo Fence";
         public bool   ShowTitle      { get; set; } = true;   // hide/show panel title
         public string Id             { get; set; } = "";     // identificador estable del panel (lo usan los objetos decorativos pegados a él)
+        /// <summary>Id de receta KUID FX asignada a este Fence (vacío = sin Panel FX).</summary>
+        public string FxRecipeId     { get; set; } = "";
+        /// <summary>Configuración independiente de Panel FX; null identifica layouts anteriores.</summary>
+        public FxEffectSettings? FxConfiguration { get; set; }
+        /// <summary>Efecto de borde, independiente del tema animado; null = layouts anteriores (sin efecto de borde).</summary>
+        public FxBorderSettings? BorderFx { get; set; }
         // ── Aspecto del panel ──
+        public string FrameColor     { get; set; } = "";        // "" = color propio del estilo · "#RRGGBB" = color elegido por el usuario
+        public string FrameStyle     { get; set; } = "";        // "" = el global · None · Hud · Neon · Red · Violet · Minimal · Glass
         public string IconAlign      { get; set; } = "Left";    // Left / Center / Right: alineación horizontal de los iconos
         public string IconVAlign     { get; set; } = "Top";     // Top / Center / Bottom: alineación vertical
         public string LabelMode      { get; set; } = "Always";  // Always / Hover / Hidden: nombres bajo los iconos
@@ -52,6 +104,8 @@ namespace KUID.Models
         public string TitleAlign     { get; set; } = "Left";    // Left / Center / Right
         public double TitleFontSize  { get; set; } = 11.5;      // 9 – 24
         public string TitleWeight    { get; set; } = "Medium";  // Normal / Medium / SemiBold / Bold
+        public string TitleFont      { get; set; } = "";        // familia de letra del título ("" = predeterminada)
+        public string LabelFont      { get; set; } = "";        // familia de letra de los nombres bajo los iconos ("" = predeterminada)
         public string TitleTextColor { get; set; } = "";        // "" = blanco automático
         public bool   ShowAccentBar  { get; set; } = true;      // barra vertical de acento junto al título
         public bool   ShowScrollBar  { get; set; } = false;     // barra de desplazamiento visible (oculta: se sigue desplazando con la rueda)
@@ -146,6 +200,8 @@ namespace KUID.Models
         public string DefaultTitleAlign     { get; set; } = "Left";
         public double DefaultTitleFontSize  { get; set; } = 11.5;
         public string DefaultTitleWeight    { get; set; } = "Medium";
+        public string DefaultTitleFont      { get; set; } = "";
+        public string DefaultLabelFont      { get; set; } = "";
         public string DefaultTitleTextColor { get; set; } = "";
         public bool   DefaultShowAccentBar  { get; set; } = true;
         public bool   DefaultShowScrollBar  { get; set; } = false;
@@ -165,6 +221,15 @@ namespace KUID.Models
 
         /// <summary>Los paneles nuevos copian el estilo de los que ya existen (colores, tamaño, iconos...).</summary>
         public bool      InheritStyleForNewFences { get; set; } = true;
+
+        // ── KUID FX: configuración global del destino escritorio (sin UI de personalización todavía) ──
+        public bool DesktopFxEnabled { get; set; } = false;
+        public string DesktopFxRecipeId { get; set; } = "constelacion";
+        public double DesktopFxIntensity { get; set; } = 1.0;
+        public double DesktopFxSpeed { get; set; } = 1.0;
+        public List<string> DesktopFxColors { get; set; } = new();
+        /// <summary>Configuración global canónica de Desktop FX; los campos planos anteriores se conservan para migración.</summary>
+        public FxEffectSettings? DesktopFx { get; set; }
 
         // ── Grid layout ───────────────────────────────────────────────────────
         public bool GridSnapping  { get; set; } = false;  // off by default, user enables in settings
@@ -203,6 +268,18 @@ namespace KUID.Models
 
         /// <summary>Los botones de la barra de título solo se ven mientras el ratón está sobre el panel.</summary>
         public bool AutoHideTitleButtons { get; set; } = false;
+
+        /// <summary>Diseño de los iconos de la barra de título: Fluent (por defecto) · Line · Solid · Duotone · Neon · Emoji.</summary>
+        public string TitleIconStyle { get; set; } = "Fluent";
+
+        /// <summary>Al desenrollarse un panel (a mano o con Auto-Roll), empuja hacia abajo a los que taparía.</summary>
+        public bool PushPanelsOnExpand { get; set; } = true;
+
+        /// <summary>Marco decorativo dibujado por código alrededor del panel: None (por defecto) · Hud (Futurista HUD).</summary>
+        public string PanelFrameStyle { get; set; } = "None";
+
+        /// <summary>Color del marco de todos los paneles que no tengan uno propio ("" = el propio de cada estilo).</summary>
+        public string PanelFrameColor { get; set; } = "";
 
         /// <summary>Atajo de Peek en texto canónico («Ctrl+Alt+Space»). Win+Espacio era el cambio de idioma de Windows y chocaba con él.</summary>
         public string PeekHotkey { get; set; } = "Ctrl+Alt+Space";

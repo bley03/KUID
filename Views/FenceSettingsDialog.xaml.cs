@@ -1,5 +1,6 @@
 using KUID.Models;
 using KUID.Services;
+using KUID.Services.Fx;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -60,23 +61,42 @@ namespace KUID.Views
             CbPinned.IsChecked    = _fence.IsPinned;
             CbShowTitle.IsChecked = _fence.ShowTitle;
 
+            // Efectos disponibles: los básicos y los de la tienda que el usuario tenga instalados.
+            foreach (var fx in FxLibrary.AvailableEntries())
+                CbAnimation.Items.Add(new System.Windows.Controls.ComboBoxItem { Tag = FxLibrary.ThemeIdFor(fx.Id), Content = fx.Emoji + "  " + fx.Name });
+
             // Mods del usuario (carpeta Mods): cada .kuid aparece como un tema más.
             try
             {
                 string modsDir = FencePanel.ModsFolderPath;
-                if (System.IO.Directory.Exists(modsDir))
+                if (ModsFeature.Enabled && System.IO.Directory.Exists(modsDir))
                     foreach (string file in System.IO.Directory.GetFiles(modsDir, "*.kuid"))
                     {
                         string modName = System.IO.Path.GetFileNameWithoutExtension(file);
                         CbAnimation.Items.Add(new System.Windows.Controls.ComboBoxItem { Tag = modName, Content = "📦  " + modName });
                     }
+
+                foreach (var ue in FxLibrary.ListUserEffects(modsDir))
+                {
+                    if (FxLibrary.TryGetBuiltin(ue.Id, out _)) continue;
+                    CbAnimation.Items.Add(new System.Windows.Controls.ComboBoxItem { Tag = FxLibrary.ThemeIdFor(ue.Id), Content = "📦  " + ue.Name });
+                }
             }
             catch (System.Exception ex) { Logger.Warn("No se pudo listar los mods de animación.", ex); }
 
             // Select animation theme in ComboBox
+            string selectedTheme = _fence.FxConfiguration.RecipeId.Length > 0
+                ? FxLibrary.ThemeIdFor(_fence.FxConfiguration.RecipeId)
+                : _fence.AnimationTheme;
             foreach (System.Windows.Controls.ComboBoxItem item in CbAnimation.Items)
-                if (item.Tag?.ToString() == _fence.AnimationTheme)
+                if (item.Tag?.ToString() == selectedTheme)
                 { CbAnimation.SelectedItem = item; break; }
+            if (CbAnimation.SelectedIndex < 0 && FxLegacyThemeMigration.TryGetRecipeId(selectedTheme, out string migratedRecipeId))
+            {
+                string migratedThemeId = FxLibrary.ThemeIdFor(migratedRecipeId);
+                foreach (System.Windows.Controls.ComboBoxItem item in CbAnimation.Items)
+                    if (item.Tag?.ToString() == migratedThemeId) { CbAnimation.SelectedItem = item; break; }
+            }
             if (CbAnimation.SelectedIndex < 0) CbAnimation.SelectedIndex = 0;
 
             // Personalización de la animación
@@ -248,7 +268,7 @@ namespace KUID.Views
         {
             if (_loading || CbAnimation.SelectedItem is not System.Windows.Controls.ComboBoxItem item) return;
             _fence.AnimationTheme = item.Tag?.ToString() ?? "none";
-            _fence.ApplyAnimation(_fence.AnimationTheme);
+            _fence.ApplyAnimation(_fence.AnimationTheme, synchronizeFxConfiguration: true);
             Save();
         }
 

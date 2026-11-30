@@ -174,11 +174,6 @@ namespace KUID.Views
             IsVisibleChanged += OnVisibleChanged;
         }
 
-        UIElement IFxLayer.Visual => this;
-
-        /// <summary>La aurora es un fondo: va detrás de los iconos y el título; el resto, por encima.</summary>
-        public bool Behind => _field.Kind == ParticleKind.Aurora;
-
         /// <summary>
         /// Aplica color, velocidad, densidad, brillo (0.2–2), tamaño (0.5–2.5) y viento (-1…1).
         /// Se puede llamar en caliente (el diálogo lo hace al arrastrar los deslizadores).

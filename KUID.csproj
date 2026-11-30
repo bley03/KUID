@@ -43,13 +43,26 @@
     <Resource Include="KUID.ico"/>
   </ItemGroup>
 
-  <!-- El proyecto de pruebas vive dentro de esta carpeta: sin esto el globbing del SDK
-       compilaría sus archivos dentro de la aplicación. -->
+  <!-- Los proyectos anidados se excluyen del globbing recursivo del SDK. -->
   <ItemGroup>
     <Compile Remove="KUID.Tests\**" />
     <EmbeddedResource Remove="KUID.Tests\**" />
     <None Remove="KUID.Tests\**" />
     <Page Remove="KUID.Tests\**" />
+    <Compile Remove="KUID.Fx.Core\**\*.cs" />
+    <Compile Remove="KUID.Fx.Runtime\**" />
+    <EmbeddedResource Remove="KUID.Fx.Runtime\**" />
+    <None Remove="KUID.Fx.Runtime\**" />
+    <Page Remove="KUID.Fx.Runtime\**" />
+    <Compile Remove="KUID.Fx.Runtime.Tests\**" />
+    <EmbeddedResource Remove="KUID.Fx.Runtime.Tests\**" />
+    <None Remove="KUID.Fx.Runtime.Tests\**" />
+    <Page Remove="KUID.Fx.Runtime.Tests\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="KUID.Fx.Core\KUID.Fx.Core.csproj" />
+    <ProjectReference Include="KUID.Fx.Runtime\KUID.Fx.Runtime.csproj" />
   </ItemGroup>
 
   <ItemGroup>

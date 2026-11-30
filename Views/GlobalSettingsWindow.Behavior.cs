@@ -71,6 +71,7 @@ namespace KUID.Views
             if (_loading) return;
             _s.AnimationFpsCap = CbFpsCap.SelectedIndex == 1 ? 30 : 0;
             FxThrottle.ApplyFpsCap(_s.AnimationFpsCap);   // efecto inmediato en las capas en marcha
+            (Application.Current as App)?.FxPanelEffects?.ApplyFpsCap(_s.AnimationFpsCap);   // y en los efectos del motor FX
             AutoSaveSettings();
         }
 
@@ -236,6 +237,93 @@ namespace KUID.Views
             _s.AutoHideTitleButtons = CbAutoHideTitleButtons.IsChecked == true;
             foreach (var fence in FenceManager.Instance.Fences) fence.ApplyTitleButtonsAutoHide();
             AutoSaveSettings();
+        }
+
+        private void RefreshFrameColorSwatch()
+        {
+            if (FrameColorSwatch == null) return;
+            try
+            {
+                FrameColorSwatch.Background = string.IsNullOrWhiteSpace(_s.PanelFrameColor)
+                    ? Brushes.Transparent
+                    : new SolidColorBrush((Color)ColorConverter.ConvertFromString(_s.PanelFrameColor));
+            }
+            catch { FrameColorSwatch.Background = Brushes.Transparent; }
+        }
+
+        private void FrameColorSwatch_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            Color initial = Color.FromRgb(0x4F, 0xD8, 0xFF);
+            try { if (!string.IsNullOrWhiteSpace(_s.PanelFrameColor)) initial = (Color)ColorConverter.ConvertFromString(_s.PanelFrameColor); } catch { }
+            var dlg = new ColorPickerDialog(initial) { Owner = this };
+            dlg.ShowDialog();
+            if (!dlg.Confirmed) return;
+            var c = dlg.SelectedColor;
+            _s.PanelFrameColor = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
+            RefreshFrameColorSwatch();
+            ApplyFrameColorToFences();
+        }
+
+        private void BtnFrameColorAuto_Click(object sender, RoutedEventArgs e)
+        {
+            _s.PanelFrameColor = "";
+            RefreshFrameColorSwatch();
+            ApplyFrameColorToFences();
+        }
+
+        /// <summary>El color elegido aquí manda sobre el de cada panel: se quitan los colores propios y se redibuja.</summary>
+        private void ApplyFrameColorToFences()
+        {
+            foreach (var fence in FenceManager.Instance.Fences) fence.ResetFrameColor();
+            AutoSaveSettings();
+            FenceManager.Instance.SaveLayout();
+        }
+
+        private void CbPushPanels_Click(object sender, RoutedEventArgs e)
+        {
+            if (_loading) return;
+            _s.PushPanelsOnExpand = CbPushPanels.IsChecked == true;
+            AutoSaveSettings();
+        }
+
+        private void CbTitleIconStyle_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_loading) return;
+            if (CbTitleIconStyle.SelectedItem is not ComboBoxItem it) return;
+            _s.TitleIconStyle = TitleIconSets.Norm(it.Tag?.ToString());
+            RefreshTitleIconPreview();
+            foreach (var fence in FenceManager.Instance.Fences) fence.ApplyTitleIconStyle();
+            AutoSaveSettings();
+        }
+
+        private void CbPanelFrame_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_loading) return;
+            if (CbPanelFrame.SelectedItem is not ComboBoxItem it) return;
+            _s.PanelFrameStyle = FrameKinds.All[(int)FrameKinds.Parse(it.Tag?.ToString())];
+            foreach (var fence in FenceManager.Instance.Fences) fence.ApplyPanelFrame();
+            AutoSaveSettings();
+        }
+
+        /// <summary>Muestra los cinco botones de la barra con el estilo elegido.</summary>
+        private void RefreshTitleIconPreview()
+        {
+            if (PnlTitleIconPreview == null) return;
+            string st = TitleIconSets.Norm(_s.TitleIconStyle);
+            PnlTitleIconPreview.Children.Clear();
+            var roles = new (TitleIconRole Role, bool On)[]
+            {
+                (TitleIconRole.Lock, true), (TitleIconRole.Pin, true), (TitleIconRole.Collapse, false),
+                (TitleIconRole.Settings, false), (TitleIconRole.Delete, false)
+            };
+            foreach (var (role, on) in roles)
+                PnlTitleIconPreview.Children.Add(new Border
+                {
+                    Width = 30, Height = 26, Margin = new Thickness(2, 0, 2, 0),
+                    Child = new ContentControl { Content = TitleIconSets.Build(role, st, on),
+                                                 HorizontalAlignment = HorizontalAlignment.Center,
+                                                 VerticalAlignment = VerticalAlignment.Center }
+                });
         }
 
         /// <summary>Guarda el ajuste y reevalúa el plan al instante.</summary>

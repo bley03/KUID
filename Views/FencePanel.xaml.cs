@@ -1,5 +1,6 @@
 ﻿using KUID.Models;
 using KUID.Services;
+using KUID.Services.Fx;
 using FontAwesome.Sharp;
 using System;
 using System.Collections.Generic;
@@ -139,6 +140,8 @@ namespace KUID.Views
             _isContextMenuOpen = true;
             HideIconTip();
             _autoRollCollapseTimer?.Stop();
+            // El panel nunca recibe foco (WS_EX_NOACTIVATE): sin esto el menú no se cierra al pulsar en el escritorio.
+            if (sender is ContextMenu cm) OutsideClickCloser.Watch(cm);
         }
 
         public void ContextMenu_Closed(object sender, RoutedEventArgs e)
@@ -159,7 +162,7 @@ namespace KUID.Views
         public bool IsPinned
         {
             get => _isPinned;
-            set => _isPinned = value;
+            set { _isPinned = value; UpdatePinUI(); }
         }
 
         public void ApplyLocked() => UpdateLockUI();
@@ -193,7 +196,7 @@ namespace KUID.Views
         {
             if (TitleHost == null || TitleButtonsHost == null) return;
             double btn   = TitleButtonsHost.Visibility == Visibility.Visible ? TitleButtonsHost.ActualWidth : 0;
-            double left  = 16;                    // barra de acento + separación
+            double left  = 16 + FrameLeftReserve; // barra de acento + separación (+ «K» del marco)
             double right = btn > 0 ? btn + 4 : 4;
 
             if (FenceLook.NormH(TitleAlign) == "Center")
@@ -251,6 +254,50 @@ namespace KUID.Views
         /// </summary>
         /// <summary>Identificador estable del panel (se guarda en el layout). Los objetos decorativos lo usan para seguirlo.</summary>
         public string FenceId { get; private set; } = Guid.NewGuid().ToString("N");
+        /// <summary>Id de receta KUID FX opcional persistido con este Fence.</summary>
+        public string FxRecipeId { get; private set; } = string.Empty;
+        /// <summary>Configuración de este destino Fence; la definición de receta sigue compartida.</summary>
+        public FxEffectSettings FxConfiguration { get; private set; } = new();
+
+        /// <summary>Assigns an internal built-in FX recipe to this Fence and persists it in the current layout.</summary>
+        public bool SetFxRecipe(string? recipeId)
+        {
+            string normalized = recipeId?.Trim() ?? string.Empty;
+            if (normalized.Length > 0 && !FxLibrary.TryGetBuiltin(normalized, out _))
+                return false;
+            FxEffectSettings updated = FxConfiguration.Copy();
+            if (normalized.Length > 0)
+            {
+                updated.RecipeId = normalized;
+                updated.Enabled = true;
+            }
+            else
+            {
+                // Disable without forgetting the selected recipe or its customization.
+                updated.Enabled = false;
+            }
+            return SetFxConfiguration(updated);
+        }
+
+        public bool SetFxConfiguration(FxEffectSettings? configuration)
+        {
+            if (configuration == null) return false;
+            FxEffectSettings updated = configuration.Copy();
+            updated.Sanitize();
+            if (updated.Enabled && !FxLibrary.TryGetBuiltin(updated.RecipeId, out _)) return false;
+            string key = updated.ConfigurationKey();
+            if (FxConfiguration.ConfigurationKey() == key) return true;
+
+            FxConfiguration = updated;
+            FxRecipeId = updated.RecipeId;
+            StopAnimation();
+            var service = (Application.Current as App)?.FxPanelEffects;
+            if (IsLoaded && service != null)
+                service.RegisterFence(this, PanelFxVisual, FxConfiguration);
+
+            FenceManager.Instance.SaveLayout();
+            return true;
+        }
 
         // ── Aspecto: alineación de iconos, etiquetas, borde y barra de título ─────────────────
         public static readonly DependencyProperty LabelModeProperty = DependencyProperty.Register(
@@ -276,6 +323,9 @@ namespace KUID.Views
         public string TitleAlign     { get; set; } = "Left";
         public double TitleFontSize  { get; set; } = FenceLook.DefaultTitleSize;
         public string TitleWeight    { get; set; } = "Medium";
+        public string TitleFont      { get; set; } = "";
+        public string LabelFont      { get; set; } = "";
+        private string _appliedLabelFont = "";
         public string TitleTextColor { get; set; } = "";
         public bool   ShowAccentBar  { get; set; } = true;
         public bool   ShowScrollBar  { get; set; } = false;
@@ -326,14 +376,26 @@ namespace KUID.Views
             _isCollapsed = d.IsCollapsed;
             _isLocked = d.IsLocked;
             _isPinned = d.IsPinned;
+            _frameStyle = FrameKinds.Norm(d.FrameStyle);
+            _frameColor = d.FrameColor ?? "";
             ShowTitle = d.ShowTitle;
             // Si el id guardado ya lo tiene otro panel (p. ej. un panel duplicado), se conserva el id nuevo recién generado.
             if (!string.IsNullOrWhiteSpace(d.Id) && !FenceManager.Instance.Fences.Any(f => !ReferenceEquals(f, this) && f.FenceId == d.Id))
                 FenceId = d.Id;
+            FxConfiguration = d.FxConfiguration?.Copy() ?? new FxEffectSettings
+            {
+                Enabled = !string.IsNullOrWhiteSpace(d.FxRecipeId),
+                RecipeId = d.FxRecipeId?.Trim() ?? string.Empty
+            };
+            FxConfiguration.Sanitize();
+            FxRecipeId = FxConfiguration.RecipeId;
+            BorderFx = d.BorderFx?.Copy() ?? new FxBorderSettings();
+            BorderFx.Sanitize();
             IconAlign = d.IconAlign; IconVAlign = d.IconVAlign; LabelMode = d.LabelMode;
             PanelBorderWidth = d.BorderWidth; PanelCornerRadius = d.CornerRadius;
             TitleAlign = FenceLook.NormH(d.TitleAlign); TitleFontSize = d.TitleFontSize;
             TitleWeight = FenceLook.NormWeight(d.TitleWeight); TitleTextColor = d.TitleTextColor ?? string.Empty;
+            TitleFont = FenceLook.NormFont(d.TitleFont); LabelFont = FenceLook.NormFont(d.LabelFont);
             ShowAccentBar = d.ShowAccentBar;
             ShowScrollBar = d.ShowScrollBar;
             SkinFile = SkinStore.SafeName(d.SkinFile); SkinMode = FenceLook.NormSkinMode(d.SkinMode);
@@ -373,8 +435,19 @@ namespace KUID.Views
             }
             else
             {
+                bool vaultChanged = false;
                 foreach (var s in d.Shortcuts)
-                    Shortcuts.Add(new FenceShortcut { Name = s.Name, Path = s.Path, Icon = IconLoader.LoadIcon(s.Path) });
+                {
+                    var fs = new FenceShortcut { Name = s.Name, Path = s.Path, BackupPath = s.BackupPath ?? string.Empty, FileId = s.FileId ?? string.Empty };
+                    // Versiones anteriores guardaban el aviso «⚠ » dentro del nombre: se limpia.
+                    if (fs.Name.StartsWith("⚠ ", StringComparison.Ordinal)) { fs.Name = fs.Name.Substring(2); vaultChanged = true; }
+                    vaultChanged |= ShortcutVault.Resolve(fs);   // reubica si cambió el escritorio y crea la copia privada
+                    fs.Icon = IconLoader.LoadIcon(ShortcutVault.EffectivePath(fs));
+                    Shortcuts.Add(fs);
+                }
+                // Las reubicaciones y copias nuevas se guardan con el siguiente guardado (automático o por cambio):
+                // guardar aquí, a mitad de la carga, podría escribir un layout con paneles aún sin crear.
+                _ = vaultChanged;
             }
 
             RefreshUI();
@@ -390,6 +463,51 @@ namespace KUID.Views
             ApplyShowTitle();
             ApplyAnimation(AnimationTheme);
             ApplyPerformancePlan(PerformanceState.Current);
+            (Application.Current as App)?.FxPanelEffects?.RegisterFence(this, PanelFxVisual, FxConfiguration);
+            MainGrid.SizeChanged += (_, _) =>
+            {
+                // El efecto de borde se adapta al tamaño: al cambiar de grupo de perímetro se reajusta la cantidad de partículas.
+                int bucket = FxBorderSettings.SizeBucket(MainGrid.ActualWidth, MainGrid.ActualHeight);
+                if (bucket == _borderSizeBucket) return;
+                _borderSizeBucket = bucket;
+                if (BorderFx.Enabled) ApplyBorderFx();
+            };
+            ApplyBorderFx();
+        }
+
+        // ── Efecto de borde (independiente del tema animado) ───────────────────
+        /// <summary>Configuración del efecto de borde de este panel.</summary>
+        public FxBorderSettings BorderFx { get; private set; } = new FxBorderSettings();
+        private int _borderSizeBucket;
+
+        /// <summary>Cambia el efecto de borde (sin tocar el tema animado) y lo guarda.</summary>
+        public void SetBorderFx(FxBorderSettings? settings)
+        {
+            if (settings == null) return;
+            FxBorderSettings updated = settings.Copy();
+            updated.Sanitize();
+            BorderFx = updated;
+            ApplyBorderFx();
+            FenceManager.Instance.SaveLayout();
+        }
+
+        /// <summary>Vuelve a aplicar el borde (p. ej. cuando cambió el color del borde del panel y el color es automático).</summary>
+        public void RefreshBorderFx() => ApplyBorderFx();
+
+        /// <summary>Color automático del borde: el del marco del panel; si es muy oscuro se usa el acento para que se vea.</summary>
+        private string AutoBorderEffectColor()
+        {
+            Color c = MainBorder.BorderBrush is SolidColorBrush brush ? brush.Color : _accentColor;
+            double luma = 0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B;
+            if (luma < 70) c = _accentColor;
+            return $"#{c.R:X2}{c.G:X2}{c.B:X2}";
+        }
+
+        private void ApplyBorderFx()
+        {
+            if (!IsLoaded) return;
+            RefreshHudColor();
+            (Application.Current as App)?.FxPanelEffects?.RegisterBorder(this, PanelBorderFxVisual, BorderFx, AutoBorderEffectColor());
         }
 
         /// <summary>Apply accent color to the accent bar, glow and border.</summary>
@@ -447,6 +565,8 @@ namespace KUID.Views
                 RefreshUI();
             };
 
+            ApplyTitleIconStyle();
+            ApplyPanelFrame();
             ApplyTitleButtonsAutoHide();
             ApplyRestMode();
 
@@ -477,6 +597,7 @@ namespace KUID.Views
         private void Window_MouseLeave(object sender, MouseEventArgs e)
         {
             if (FenceManager.Instance.Settings.AutoHideTitleButtons) FadeTitleButtons(0.0);
+            (_fxOverlay as FxOverlay)?.OnPointerLeave();
             RestScheduleHide();
         }
 
@@ -912,6 +1033,7 @@ namespace KUID.Views
         private void Window_MouseMove(object sender, MouseEventArgs e)
         {
             _fxOverlay?.Poke();   // modo ahorro: el panel está en uso, la animación no duerme
+            (_fxOverlay as FxOverlay)?.OnPointerMove(e);
             var pos = e.GetPosition(this);
             int ht = GetEdgeHit(pos);
             Cursor = ht == 0 ? Cursors.Arrow : GetResizeCursor(ht);
@@ -1058,13 +1180,14 @@ namespace KUID.Views
 
         private void UpdateLockUI()
         {
-            LockIcon.Text = _isLocked ? "\uE72E" : "\uE785";
+            LockIcon.Content = TitleIconSets.Build(TitleIconRole.Lock, CurrentTitleIconStyle, _isLocked);
             BtnLock.ToolTip = _isLocked ? "Desbloquear movimiento" : "Bloquear movimiento";
         }
 
         private void BtnPin_Click(object sender, RoutedEventArgs e)
         {
             _isPinned = !_isPinned;
+            UpdatePinUI();
             BtnPin.ToolTip = _isPinned ? "Desanclar expandido" : "Anclar expandido";
             _autoRollCollapseTimer?.Stop();
 
@@ -1190,6 +1313,8 @@ namespace KUID.Views
         /// </summary>
         protected override void OnClosed(EventArgs e)
         {
+            (Application.Current as App)?.FxPanelEffects?.UnregisterFence(FenceId);
+            (Application.Current as App)?.FxPanelEffects?.UnregisterBorder(FenceId);
             try { ReleaseResources(); }
             catch (System.Exception err) { Logger.Warn("Error al liberar los recursos de un panel.", err); }
 
@@ -1394,6 +1519,15 @@ namespace KUID.Views
                     // Sin nombres: celda fija con el icono centrado. Con nombres: alto automático, la caja de hover
                     // envuelve icono + nombre (1 o 2 líneas) y cabe en el hueco de fila (cell + LabelExtra).
                     grid.Height = LabelMode == "Hidden" ? cell : double.NaN;
+
+                    // El nombre se ajusta al ancho REAL de la celda (antes era fijo, 66 px): con iconos pequeños
+                    // (celda de 56 px) el texto sobresalía y se cortaba en los bordes.
+                    var label = FindVisualChild<TextBlock>(item, "NameLabel");
+                    if (label != null)
+                    {
+                        label.Width = Math.Max(24, cell - 6);
+                        label.FontFamily = FontChoices.Resolve(LabelFont, "Segoe UI");   // tipo de letra elegido para los nombres
+                    }
                 }
             }
         }
@@ -1437,8 +1571,13 @@ namespace KUID.Views
                 IconSize = IconSize,
                 IsLocked = _isLocked,
                 IsPinned = _isPinned,
+                FrameStyle = _frameStyle,
+                FrameColor = _frameColor,
                 ShowTitle = ShowTitle,
                 Id = FenceId,
+                FxRecipeId = FxRecipeId,
+                FxConfiguration = FxConfiguration.Copy(),
+                BorderFx = BorderFx.Copy(),
                 IconAlign = IconAlign,
                 IconVAlign = IconVAlign,
                 LabelMode = LabelMode,
@@ -1447,6 +1586,8 @@ namespace KUID.Views
                 TitleAlign = TitleAlign,
                 TitleFontSize = TitleFontSize,
                 TitleWeight = TitleWeight,
+                TitleFont = TitleFont,
+                LabelFont = LabelFont,
                 TitleTextColor = TitleTextColor,
                 ShowAccentBar = ShowAccentBar,
                 ShowScrollBar = ShowScrollBar,
@@ -1471,7 +1612,7 @@ namespace KUID.Views
                 IsFolderPortal = IsFolderPortal,
                 FolderPortalPath = FolderPortalPath,
                 Shortcuts = Shortcuts
-                    .Select(s => new ShortcutData { Name = s.Name, Path = s.Path })
+                    .Select(s => new ShortcutData { Name = s.Name, Path = s.Path, BackupPath = string.IsNullOrEmpty(s.BackupPath) ? null : s.BackupPath, FileId = string.IsNullOrEmpty(s.FileId) ? null : s.FileId })
                     .ToList(),
                 Placement = PlacementService.Instance.AnchorForSave(this)
             };

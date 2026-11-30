@@ -1,0 +1,523 @@
+<Window x:Class="KUID.Views.FxStudioWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:renderer="clr-namespace:KUID.Views.FxRenderer"
+        Title="KUID · FX Studio" Width="1200" Height="780" MinWidth="1040" MinHeight="680"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner" FontFamily="Segoe UI" Loaded="Window_Loaded" Closed="Window_Closed">
+    <Window.Resources>
+        <!-- Misma paleta y mismos controles que la ventana de Configuración -->
+        <SolidColorBrush x:Key="WindowBg" Color="#0A0E17"/>
+        <SolidColorBrush x:Key="SidebarBg" Color="#070A12"/>
+        <SolidColorBrush x:Key="CardBg" Color="#0F1522"/>
+        <SolidColorBrush x:Key="CardBorder" Color="#1B2438"/>
+        <SolidColorBrush x:Key="AccentCyan" Color="#38BDF8"/>
+        <SolidColorBrush x:Key="TextMuted" Color="#7C89A5"/>
+
+        <Style x:Key="ModernScrollBarThumb" TargetType="{x:Type Thumb}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Thumb}">
+                        <Border Background="#1C273C" CornerRadius="3"/>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#3B82F6"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="{x:Type ScrollBar}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#1C273C"/>
+            <Setter Property="Width" Value="6"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ScrollBar}">
+                        <Grid Background="Transparent">
+                            <Track x:Name="PART_Track" IsDirectionReversed="true">
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource ModernScrollBarThumb}"/>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PrimaryBtn" TargetType="Button">
+            <Setter Property="Background">
+                <Setter.Value>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="{DynamicResource AppAccentLightColor}" Offset="0"/>
+                        <GradientStop Color="{DynamicResource AppAccentDarkColor}" Offset="1"/>
+                    </LinearGradientBrush>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="20,9"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="9" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#3A66F0"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#1E40AF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="OutlineBtn" TargetType="Button">
+            <Setter Property="Background" Value="#0F1522"/>
+            <Setter Property="Foreground" Value="#94A3B8"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="#1C283F"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="14,8"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#162033"/>
+                                <Setter TargetName="bd" Property="BorderBrush" Value="#2A3D5E"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="CloseBtn" TargetType="Button">
+            <Setter Property="Foreground" Value="#7C89A5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Width" Value="34"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="Transparent" CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#33EF4444"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ModernCb" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#CBD5E1"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <BulletDecorator Background="Transparent">
+                            <BulletDecorator.Bullet>
+                                <Border x:Name="track" Width="36" Height="20" CornerRadius="10" Background="#2A3550" VerticalAlignment="Center">
+                                    <Ellipse x:Name="knob" Width="14" Height="14" Fill="White" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="3,0,0,0"/>
+                                </Border>
+                            </BulletDecorator.Bullet>
+                            <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center"/>
+                        </BulletDecorator>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="track" Property="Background" Value="{DynamicResource AppAccent}"/>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <ThicknessAnimation Storyboard.TargetName="knob" Storyboard.TargetProperty="Margin" To="19,0,0,0" Duration="0:0:0.12"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <ThicknessAnimation Storyboard.TargetName="knob" Storyboard.TargetProperty="Margin" To="3,0,0,0" Duration="0:0:0.12"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="track" Property="Opacity" Value="0.9"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DarkCombo" TargetType="ComboBox">
+            <Setter Property="Background" Value="#0D1320"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#1D2A40"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton x:Name="ToggleButton" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Focusable="false" IsChecked="{Binding Path=IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Path Grid.Column="1" Data="M 0 0 L 4 4 L 8 0 Z" Fill="#64748B" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="border" Property="BorderBrush" Value="#3B82F6"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter Name="ContentSite" IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                            <Popup Name="Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False" PopupAnimation="Slide">
+                                <Grid Name="DropDown" SnapsToDevicePixels="True" MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                    <Border x:Name="DropDownBorder" Background="#0C121E" BorderThickness="1" BorderBrush="#1F2F47" CornerRadius="8" Margin="0,4,0,4">
+                                        <ScrollViewer Margin="2" SnapsToDevicePixels="True">
+                                            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                                        </ScrollViewer>
+                                    </Border>
+                                </Grid>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SlimSlider" TargetType="Slider">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid VerticalAlignment="Center" Height="22">
+                            <Track x:Name="PART_Track">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="{x:Static Slider.DecreaseLarge}">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Height="4" Background="#2563EB" CornerRadius="2"/>
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="{x:Static Slider.IncreaseLarge}">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Height="4" Background="#1A263B" CornerRadius="2"/>
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb>
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Ellipse Width="14" Height="14" Fill="#FFFFFF" Stroke="#2563EB" StrokeThickness="2">
+                                                    <Ellipse.Effect>
+                                                        <DropShadowEffect BlurRadius="4" ShadowDepth="1" Color="#000000" Opacity="0.4"/>
+                                                    </Ellipse.Effect>
+                                                </Ellipse>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DarkTb" TargetType="TextBox">
+            <Setter Property="Background" Value="#0C121D"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="CaretBrush" Value="#FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#1C283F"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsFocused" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="#2563EB"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SectionLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#38BDF8"/>
+            <Setter Property="FontSize" Value="9.5"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#64748B"/>
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+
+        <!-- Tarjeta de la biblioteca: icono con los colores del efecto, nombre y descripción -->
+        <DataTemplate x:Key="RecipeTemplate">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="42"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Width="34" Height="34" CornerRadius="9" Background="{Binding Bg}" BorderBrush="{Binding Accent}" BorderThickness="1" VerticalAlignment="Top">
+                    <TextBlock Text="{Binding Emoji}" FontSize="16" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="{Binding Name}" Foreground="#F4F7FC" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Description}" Foreground="#7C89A5" FontSize="10.5" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="42" Margin="0,3,0,0"/>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <Style x:Key="RecipeItem" TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="item" Background="#0C121D" BorderBrush="#162034" BorderThickness="1" CornerRadius="10" Padding="10">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="item" Property="BorderBrush" Value="#2A3D5E"/>
+                                <Setter TargetName="item" Property="Background" Value="#101828"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="item" Property="BorderBrush" Value="#2563EB"/>
+                                <Setter TargetName="item" Property="Background" Value="#0F1B33"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border Background="{StaticResource WindowBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="16">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="56"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="64"/>
+            </Grid.RowDefinitions>
+
+            <!-- Barra de título -->
+            <Border Grid.Row="0" Background="{StaticResource SidebarBg}" CornerRadius="15,15,0,0" BorderBrush="#162034" BorderThickness="0,0,0,1" MouseLeftButtonDown="TitleBar_MouseDown" Padding="20,0,14,0">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="30" Height="30" CornerRadius="9" Margin="0,0,12,0">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#3B6CF0" Offset="0"/>
+                                    <GradientStop Color="#8B5CF6" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <TextBlock Text="✦" Foreground="White" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="FX Studio" Foreground="White" FontSize="14" FontWeight="SemiBold"/>
+                            <TextBlock Text="Recetas, vista previa y efectos por destino" Foreground="#7C89A5" FontSize="10"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <Button Style="{StaticResource CloseBtn}" Content="✕" HorizontalAlignment="Right" VerticalAlignment="Center" Click="Close_Click" ToolTip="Cerrar"/>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="1" Margin="16,16,16,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="300"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="300"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Biblioteca -->
+                <Border Grid.Column="0" Background="#0D121D" BorderBrush="#162034" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,14,0">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                            <Grid>
+                                <TextBlock Text="BIBLIOTECA" Style="{StaticResource SectionLabel}"/>
+                                <TextBlock x:Name="LibraryCount" Text="" Foreground="#64748B" FontSize="10" HorizontalAlignment="Right"/>
+                            </Grid>
+                            <TextBlock Text="Elige un efecto" Foreground="White" FontSize="17" FontWeight="SemiBold" Margin="0,3,0,10"/>
+                            <Grid>
+                                <TextBox x:Name="SearchBox" Style="{StaticResource DarkTb}" Padding="30,8,10,8" TextChanged="SearchBox_TextChanged"/>
+                                <TextBlock Text="⌕" Foreground="#64748B" FontSize="15" Margin="11,0,0,2" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                <TextBlock x:Name="SearchHint" Text="Buscar efecto…" Foreground="#4B5873" FontSize="11.5" Margin="30,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                            </Grid>
+                        </StackPanel>
+                        <Grid>
+                            <ListBox x:Name="RecipeList" Background="Transparent" BorderThickness="0" ItemTemplate="{StaticResource RecipeTemplate}"
+                                     ItemContainerStyle="{StaticResource RecipeItem}" SelectionChanged="RecipeList_SelectionChanged"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0"/>
+                            <TextBlock x:Name="EmptyLibraryText" Text="Ningún efecto coincide con la búsqueda." Style="{StaticResource FieldLabel}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,30,0,0" Visibility="Collapsed"/>
+                        </Grid>
+                    </DockPanel>
+                </Border>
+
+                <!-- Vista previa -->
+                <Grid Grid.Column="1" Margin="0,0,14,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Margin="4,0,4,12">
+                        <TextBlock Text="VISTA PREVIA" Style="{StaticResource SectionLabel}"/>
+                        <TextBlock x:Name="RecipeTitle" Text="Vista previa" Foreground="White" FontSize="20" FontWeight="SemiBold" Margin="0,3,0,0"/>
+                        <TextBlock x:Name="RecipeDescription" Text="Selecciona una receta para ver cómo se combina." Foreground="#94A3B8" FontSize="11.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <Border x:Name="PreviewInteractionSurface" Grid.Row="1" Background="#070A12" BorderBrush="#162034" BorderThickness="1" CornerRadius="14" ClipToBounds="True">
+                        <Grid>
+                            <Grid.Background>
+                                <DrawingBrush Viewport="0,0,24,24" ViewportUnits="Absolute" TileMode="Tile">
+                                    <DrawingBrush.Drawing>
+                                        <DrawingGroup>
+                                            <GeometryDrawing Brush="#070A12">
+                                                <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry>
+                                            </GeometryDrawing>
+                                            <GeometryDrawing>
+                                                <GeometryDrawing.Pen><Pen Brush="#0E1626" Thickness="1"/></GeometryDrawing.Pen>
+                                                <GeometryDrawing.Geometry>
+                                                    <GeometryGroup>
+                                                        <LineGeometry StartPoint="0,0" EndPoint="24,0"/>
+                                                        <LineGeometry StartPoint="0,0" EndPoint="0,24"/>
+                                                    </GeometryGroup>
+                                                </GeometryDrawing.Geometry>
+                                            </GeometryDrawing>
+                                        </DrawingGroup>
+                                    </DrawingBrush.Drawing>
+                                </DrawingBrush>
+                            </Grid.Background>
+                            <!-- Panel de ejemplo donde se dibuja el efecto -->
+                            <Border Margin="40,40,40,56" Background="#B30F1522" BorderBrush="#2B3A57" BorderThickness="1" CornerRadius="12" IsHitTestVisible="False">
+                                <Grid ClipToBounds="True">
+                                    <Border Height="30" VerticalAlignment="Top" Background="#CC111A2B" CornerRadius="11,11,0,0">
+                                        <TextBlock Text="Panel de ejemplo" Foreground="#64748B" FontSize="10" FontWeight="SemiBold" Margin="14,0,0,0" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Opacity="0.30">
+                                        <Border Width="36" Height="36" CornerRadius="9" Background="#8C9AB1" Margin="5"/>
+                                        <Border Width="36" Height="36" CornerRadius="9" Background="#8C9AB1" Margin="5"/>
+                                        <Border Width="36" Height="36" CornerRadius="9" Background="#8C9AB1" Margin="5"/>
+                                    </StackPanel>
+                                    <renderer:FxRenderVisual x:Name="PreviewVisual" ClipToBounds="True" IsHitTestVisible="False"/>
+                                </Grid>
+                            </Border>
+                            <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="14" Background="#D90A0E17" BorderBrush="#1B2438" BorderThickness="1" CornerRadius="8" Padding="10,6">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="7" Height="7" Fill="#10B981" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock Text="EN VIVO · NO GUARDA CAMBIOS" Foreground="#94A3B8" FontSize="9" FontWeight="SemiBold"/>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,20" Foreground="#64748B" FontSize="10"
+                                       Text="Mueve el cursor y haz clic para probar la interacción" IsHitTestVisible="False"/>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- Ajustes del destino -->
+                <Border Grid.Column="2" Background="#0D121D" BorderBrush="#162034" BorderThickness="1" CornerRadius="12" Padding="16">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="0,0,4,0">
+                            <TextBlock Text="DESTINO" Style="{StaticResource SectionLabel}"/>
+                            <ComboBox x:Name="DestinationCombo" Style="{StaticResource DarkCombo}" DisplayMemberPath="Label" Margin="0,8,0,6" SelectionChanged="DestinationCombo_SelectionChanged"/>
+                            <TextBlock Text="El escritorio o el panel donde se aplicará el efecto." Style="{StaticResource FieldLabel}" Margin="0,0,0,18"/>
+
+                            <Border Height="1" Background="#162034" Margin="0,0,0,18"/>
+
+                            <TextBlock Text="CONFIGURACIÓN" Style="{StaticResource SectionLabel}"/>
+                            <CheckBox x:Name="EnabledCheckBox" Style="{StaticResource ModernCb}" Content="Efecto activado" Margin="0,14,0,18" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
+
+                            <Grid Margin="0,0,0,2">
+                                <TextBlock Text="Intensidad" Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
+                                <Border HorizontalAlignment="Right" Background="#0C121D" BorderBrush="#1C283F" BorderThickness="1" CornerRadius="6" Padding="8,2">
+                                    <TextBlock x:Name="IntensityValue" Text="1,0×" Foreground="#7DD3FC" FontSize="11" FontFamily="Consolas"/>
+                                </Border>
+                            </Grid>
+                            <Slider x:Name="IntensitySlider" Style="{StaticResource SlimSlider}" Minimum="0" Maximum="4" Value="1" ValueChanged="Slider_ValueChanged"/>
+
+                            <Grid Margin="0,14,0,2">
+                                <TextBlock Text="Velocidad" Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
+                                <Border HorizontalAlignment="Right" Background="#0C121D" BorderBrush="#1C283F" BorderThickness="1" CornerRadius="6" Padding="8,2">
+                                    <TextBlock x:Name="SpeedValue" Text="1,0×" Foreground="#7DD3FC" FontSize="11" FontFamily="Consolas"/>
+                                </Border>
+                            </Grid>
+                            <Slider x:Name="SpeedSlider" Style="{StaticResource SlimSlider}" Minimum="0.1" Maximum="4" Value="1" ValueChanged="Slider_ValueChanged"/>
+
+                            <TextBlock Text="Paleta de colores" Foreground="#CBD5E1" FontSize="11.5" Margin="0,18,0,7"/>
+                            <TextBox x:Name="PaletteTextBox" Style="{StaticResource DarkTb}" TextChanged="PaletteTextBox_TextChanged" ToolTip="Colores hex separados por comas, por ejemplo #55AAFF, #B68CFF"/>
+                            <TextBlock Text="Hasta 8 colores hexadecimales separados por comas. Vacío conserva la paleta de la receta." Style="{StaticResource FieldLabel}" Margin="0,6,0,18"/>
+
+                            <Border Background="#0C121D" BorderBrush="#162034" BorderThickness="1" CornerRadius="10" Padding="12,10">
+                                <StackPanel>
+                                    <TextBlock Text="Sin alterar la receta" Foreground="#D7E3F7" FontSize="11" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Cada Fence y el escritorio guardan sus propios ajustes. La biblioteca siempre conserva la definición original." Style="{StaticResource FieldLabel}" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+
+            <!-- Pie -->
+            <Border Grid.Row="2" Background="{StaticResource SidebarBg}" BorderBrush="#162034" BorderThickness="0,1,0,0" CornerRadius="0,0,15,15" Padding="20,0">
+                <Grid>
+                    <TextBlock x:Name="StatusText" Text="Los cambios se aplican solo al destino seleccionado." Foreground="#7C89A5" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,470,0"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button Style="{StaticResource OutlineBtn}" Content="Quitar del destino" Margin="0,0,8,0" ToolTip="Desactiva FX en el Fence o escritorio seleccionado y conserva la receta y sus ajustes." Click="DisableDestination_Click"/>
+                        <Button Style="{StaticResource OutlineBtn}" Content="Cerrar" Margin="0,0,10,0" Click="Close_Click"/>
+                        <Button Style="{StaticResource PrimaryBtn}" Content="Aplicar al destino" Click="Apply_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

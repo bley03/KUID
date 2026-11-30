@@ -320,6 +320,8 @@ namespace KUID.Views
             {
                 Name = virt ? ShellVirtualItems.GetDisplayName(path) : Path.GetFileNameWithoutExtension(path).TrimEnd(),
                 Path = path,
+                BackupPath = ShortcutVault.TryBackup(path),   // copia privada: sigue funcionando si lo borran del escritorio
+                FileId = FileIdentity.TryGetId(path),         // ID de Windows: permite seguirlo si lo mueven de carpeta
                 Icon = IconLoader.LoadIcon(path)
             });
 
@@ -345,9 +347,35 @@ namespace KUID.Views
         public void ReloadAllIcons()
         {
             foreach (var sc in Shortcuts)
-                sc.Icon = IconLoader.LoadIcon(sc.Path);
+            {
+                ShortcutVault.Resolve(sc);
+                sc.Icon = IconLoader.LoadIcon(ShortcutVault.EffectivePath(sc));
+            }
             RefreshUI();
             FenceManager.Instance.SaveLayout();
+        }
+
+        /// <summary>Revalida todos los accesos del panel (escritorio movido, archivos borrados…). Lo llama el vigilante del escritorio.</summary>
+        public void RevalidateShortcuts()
+        {
+            bool changed = false;
+            foreach (var sc in Shortcuts.ToList())
+            {
+                if (ShellVirtualItems.IsVirtual(sc.Path) || sc.Path.StartsWith(@"\\", StringComparison.Ordinal)) continue;   // sin tocar rutas de red (podrían bloquear la interfaz)
+                string before = ShortcutVault.EffectivePath(sc);
+                bool c = ShortcutVault.Resolve(sc);
+                if (c)
+                {
+                    changed = true;
+                    if (!string.Equals(before, ShortcutVault.EffectivePath(sc), StringComparison.OrdinalIgnoreCase))
+                        sc.Icon = IconLoader.LoadIcon(ShortcutVault.EffectivePath(sc));
+                }
+            }
+            if (changed)
+            {
+                RefreshUI();
+                FenceManager.Instance.SaveLayout();
+            }
         }
 
         private void DeleteShortcut(FenceShortcut sc)
@@ -357,15 +385,60 @@ namespace KUID.Views
             FenceManager.Instance.SaveLayout();
         }
 
-        private static void OpenItem(FenceShortcut sc)
+        private void OpenItem(FenceShortcut sc)
         {
             try
             {
-                if (ShellVirtualItems.IsVirtual(sc.Path)) ShellVirtualItems.Open(sc.Path);
-                else Process.Start(new ProcessStartInfo { FileName = sc.Path, UseShellExecute = true });
+                if (ShellVirtualItems.IsVirtual(sc.Path)) { ShellVirtualItems.Open(sc.Path); return; }
+
+                // Revalida justo antes de abrir: el usuario pudo borrar/mover el original hace un momento.
+                ShortcutVault.Resolve(sc);
+                string target = ShortcutVault.EffectivePath(sc);
+
+                if (sc.IsMissing || (!File.Exists(target) && !Directory.Exists(target)))
+                {
+                    OfferRelink(sc);
+                    return;
+                }
+
+                Process.Start(new ProcessStartInfo { FileName = target, UseShellExecute = true });
             }
             catch (Exception ex)
             { MessageBox.Show($"Error al abrir:\n{ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error); }
+        }
+
+        /// <summary>El acceso ya no existe: se ofrece elegir su nueva ubicación en vez de mostrar un error críptico.</summary>
+        private void OfferRelink(FenceShortcut sc)
+        {
+            var answer = MessageBox.Show(
+                $"«{sc.Name}» ya no se encuentra (¿se movió o se desinstaló?).\n\n¿Quieres elegir su nueva ubicación?",
+                "Acceso no encontrado", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (answer == MessageBoxResult.Yes) RelinkShortcut(sc, openAfter: true);
+        }
+
+        private void RelinkShortcut(FenceShortcut sc, bool openAfter)
+        {
+            var dlg = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = $"Nueva ubicación de «{sc.Name}»",
+                Filter = "Todos los archivos (*.*)|*.*",
+                CheckFileExists = true
+            };
+            if (dlg.ShowDialog() != true) return;
+
+            sc.Path = dlg.FileName;
+            sc.BackupPath = ShortcutVault.TryBackup(sc.Path);
+            sc.FileId = FileIdentity.TryGetId(sc.Path);
+            ShortcutVault.Resolve(sc);
+            sc.Icon = IconLoader.LoadIcon(ShortcutVault.EffectivePath(sc));
+            RefreshUI();
+            FenceManager.Instance.SaveLayout();
+
+            if (openAfter && !sc.IsMissing)
+            {
+                try { Process.Start(new ProcessStartInfo { FileName = ShortcutVault.EffectivePath(sc), UseShellExecute = true }); }
+                catch (Exception ex) { Logger.Warn("No se pudo abrir el acceso reubicado", ex); }
+            }
         }
 
         // ── Item events ────────────────────────────────────────────────────────
@@ -523,15 +596,38 @@ namespace KUID.Views
             if (((MenuItem)sender).DataContext is FenceShortcut sc) OpenItem(sc);
         }
 
+        private async void Ctx_EmptyRecycle_Click(object sender, RoutedEventArgs e)
+        {
+            if (((MenuItem)sender).DataContext is not FenceShortcut sc || !sc.IsRecycleBin) return;
+
+            var ok = MessageBox.Show(
+                "¿Vaciar la Papelera de reciclaje?\n\nSe eliminarán definitivamente todos los archivos que contiene.",
+                "Vaciar Papelera", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (ok != MessageBoxResult.Yes) return;
+
+            // Puede tardar si hay muchos archivos: fuera del hilo de interfaz.
+            bool done = await System.Threading.Tasks.Task.Run(() => ShellVirtualItems.EmptyRecycleBin());
+
+            if (done) ReloadShortcutIcon(sc);   // el icono pasa de «llena» a «vacía»
+            else MessageBox.Show("No se pudo vaciar la Papelera. Inténtalo desde el Explorador de archivos.",
+                                 "Vaciar Papelera", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+
+        private void Ctx_Relink_Click(object sender, RoutedEventArgs e)
+        {
+            if (((MenuItem)sender).DataContext is FenceShortcut sc) RelinkShortcut(sc, openAfter: false);
+        }
+
         private void Ctx_OpenLocation_Click(object sender, RoutedEventArgs e)
         {
             if (((MenuItem)sender).DataContext is not FenceShortcut sc) return;
             try
             {
-                if (File.Exists(sc.Path))
-                    Process.Start("explorer.exe", $"/select,\"{sc.Path}\"");
-                else if (Directory.Exists(sc.Path))
-                    Process.Start("explorer.exe", sc.Path);
+                string p = ShortcutVault.EffectivePath(sc);
+                if (File.Exists(p))
+                    Process.Start("explorer.exe", $"/select,\"{p}\"");
+                else if (Directory.Exists(p))
+                    Process.Start("explorer.exe", p);
             }
             catch (System.Exception err) { Logger.Warn("No se pudo mostrar el archivo en el Explorador", err); }
         }
@@ -557,7 +653,7 @@ namespace KUID.Views
         /// <summary>Reloads the icon for a shortcut. Called by DesktopWatcherService.</summary>
         public void ReloadShortcutIcon(FenceShortcut sc)
         {
-            sc.Icon = IconLoader.LoadIcon(sc.Path);
+            sc.Icon = IconLoader.LoadIcon(ShortcutVault.EffectivePath(sc));
             RefreshUI();
             FenceManager.Instance.SaveLayout();
         }

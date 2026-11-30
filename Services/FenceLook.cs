@@ -20,6 +20,15 @@ namespace KUID.Services
         public static string NormLabel(string? v) => v?.Trim().ToLowerInvariant() switch
         { "hover" => "Hover", "hidden" => "Hidden", _ => "Always" };
 
+        /// <summary>Nombre de familia de letra: "" = predeterminada. Descarta valores vacíos, enormes o con caracteres de control/coma.</summary>
+        public static string NormFont(string? v)
+        {
+            string s = (v ?? string.Empty).Trim();
+            if (s.Length == 0 || s.Length > 80 || s.StartsWith("__", StringComparison.Ordinal)) return string.Empty;
+            foreach (char c in s) if (char.IsControl(c) || c == ',' || c == ';') return string.Empty;
+            return s.Equals("default", StringComparison.OrdinalIgnoreCase) ? string.Empty : s;
+        }
+
         public static string NormWeight(string? v) => v?.Trim().ToLowerInvariant() switch
         { "normal" => "Normal", "semibold" => "SemiBold", "bold" => "Bold", _ => "Medium" };
 

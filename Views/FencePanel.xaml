@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:fa="clr-namespace:FontAwesome.Sharp;assembly=FontAwesome.Sharp"
         xmlns:local="clr-namespace:KUID.Views"
+        xmlns:fx="clr-namespace:KUID.Views.FxRenderer"
         Title="FencePanel"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -163,6 +164,19 @@
                             <MenuItem Header="✏  Renombrar Fence" Click="MenuRename_Click"/>
                     <MenuItem Header="🖼 Skin de imagen (PNG)..." Click="MenuSkin_Click"/>
                     <MenuItem Header="🚫 Quitar skin" Click="MenuSkinRemove_Click"/>
+                            <MenuItem Header="🔲 Marco del panel">
+                                <MenuItem Header="Predeterminado (el global)" Tag="" Click="MenuFrame_Click"/>
+                                <MenuItem Header="Sin marco" Tag="None" Click="MenuFrame_Click"/>
+                                <MenuItem Header="Futurista HUD" Tag="Hud" Click="MenuFrame_Click"/>
+                                <MenuItem Header="Neón cian" Tag="Neon" Click="MenuFrame_Click"/>
+                                <MenuItem Header="Rojo agresivo" Tag="Red" Click="MenuFrame_Click"/>
+                                <MenuItem Header="Violeta" Tag="Violet" Click="MenuFrame_Click"/>
+                                <MenuItem Header="Minimalista" Tag="Minimal" Click="MenuFrame_Click"/>
+                                <MenuItem Header="Cristal" Tag="Glass" Click="MenuFrame_Click"/>
+                                <Separator/>
+                                <MenuItem Header="🎨 Color del marco..." Click="MenuFrameColor_Click"/>
+                                <MenuItem Header="↩ Color original del estilo" Click="MenuFrameColorReset_Click"/>
+                            </MenuItem>
                             <Separator/>
                             <MenuItem Header="⚙  Configuración Global" Click="BtnSettings_Click"/>
                             <Separator/>
@@ -238,66 +252,42 @@
                                     ToolTip="Abrir carpeta en Explorador"
                                     Visibility="Collapsed"
                                     Click="BtnFolderPortal_Click">
-                                <TextBlock Text="&#xE8B7;"
-                                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                           FontSize="12" Foreground="#88CCFF"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           TextOptions.TextFormattingMode="Display"/>
+                                <ContentControl x:Name="FolderIcon" Focusable="False" IsTabStop="False" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Button>
 
                             <Button x:Name="BtnLock"
                                     Style="{StaticResource TitleBarButtonStyle}"
                                     ToolTip="Bloquear movimiento"
                                     Click="BtnLock_Click">
-                                <TextBlock x:Name="LockIcon" Text="&#xE785;"
-                                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                           FontSize="12" Foreground="#B0FFFFFF"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           TextOptions.TextFormattingMode="Display"/>
+                                <ContentControl x:Name="LockIcon" Focusable="False" IsTabStop="False" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Button>
 
                             <Button x:Name="BtnPin"
                                     Style="{StaticResource TitleBarButtonStyle}"
                                     ToolTip="Anclar expandido"
                                     Click="BtnPin_Click">
-                                <TextBlock x:Name="PinIcon" Text="&#xE718;"
-                                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                           FontSize="12" Foreground="#B0FFFFFF"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           TextOptions.TextFormattingMode="Display"/>
+                                <ContentControl x:Name="PinIcon" Focusable="False" IsTabStop="False" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Button>
 
                             <Button x:Name="BtnCollapse"
                                     Style="{StaticResource TitleBarButtonStyle}"
                                     ToolTip="Colapsar / Expandir"
                                     Click="BtnCollapse_Click">
-                                <TextBlock x:Name="CollapseIcon" Text="&#xE738;"
-                                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                           FontSize="12" Foreground="#B0FFFFFF"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           TextOptions.TextFormattingMode="Display"/>
+                                <ContentControl x:Name="CollapseIcon" Focusable="False" IsTabStop="False" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Button>
 
                             <Button x:Name="BtnSettings"
                                     Style="{StaticResource TitleBarButtonStyle}"
                                     ToolTip="Configuración"
                                     Click="BtnSettings_Click">
-                                <TextBlock Text="&#xE713;"
-                                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                           FontSize="12" Foreground="#B0FFFFFF"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           TextOptions.TextFormattingMode="Display"/>
+                                <ContentControl x:Name="SettingsIcon" Focusable="False" IsTabStop="False" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Button>
 
                             <Button x:Name="BtnDeletePanel"
                                     Style="{StaticResource TitleBarButtonStyle}"
                                     ToolTip="Eliminar panel"
                                     Click="BtnDeletePanel_Click">
-                                <TextBlock Text="&#xE74D;"
-                                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                           FontSize="12" Foreground="#CCFF6B6B"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           TextOptions.TextFormattingMode="Display"/>
+                                <ContentControl x:Name="DeleteIcon" Focusable="False" IsTabStop="False" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Button>
                         </StackPanel>
                     </Grid>
@@ -479,23 +469,35 @@
                                                            HorizontalAlignment="Center"
                                                            VerticalAlignment="Center"
                                                            Stretch="Uniform"
-                                                           RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                           RenderOptions.BitmapScalingMode="HighQuality">
+                                                        <Image.Style>
+                                                            <Style TargetType="Image">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsMissing}" Value="True">
+                                                                        <Setter Property="Opacity" Value="0.4"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Image.Style>
+                                                    </Image>
                                                 </Border>
 
                                                 <!-- Nombre -->
-                                                <TextBlock Text="{Binding Name}"
+                                                <TextBlock x:Name="NameLabel"
+                                                           Text="{Binding DisplayName}"
                                                            Foreground="#B8FFFFFF"
                                                            FontSize="9"
                                                            FontFamily="Segoe UI"
-                                                           TextWrapping="Wrap"
+                                                           TextWrapping="NoWrap"
                                                            TextAlignment="Center"
                                                            TextTrimming="CharacterEllipsis"
                                                            Grid.Row="1"
                                                            VerticalAlignment="Top"
                                                            HorizontalAlignment="Center"
-                                                           Margin="2,0,2,5"
+                                                           Margin="0,0,0,5"
                                                            LineHeight="11"
-                                                           MaxHeight="22"
+                                                           LineStackingStrategy="BlockLineHeight"
+                                                           MaxHeight="13"
                                                            Width="66"
                                                            Panel.ZIndex="1">
                                 <TextBlock.Style>
@@ -533,6 +535,38 @@
                                                         </Style>
                                                     </ContextMenu.Resources>
                                                     <MenuItem Header="▶  Abrir"            Click="Ctx_Open_Click"/>
+                                                    <!-- Solo la Papelera -->
+                                                    <MenuItem Header="🧹  Vaciar Papelera" Click="Ctx_EmptyRecycle_Click">
+                                                        <MenuItem.Style>
+                                                            <Style TargetType="MenuItem" BasedOn="{StaticResource FluentMenuItem}">
+                                                                <Setter Property="Foreground" Value="#D8FFFFFF"/>
+                                                                <Setter Property="FontSize"   Value="11.5"/>
+                                                                <Setter Property="FontFamily" Value="Segoe UI"/>
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsRecycleBin}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </MenuItem.Style>
+                                                    </MenuItem>
+                                                    <!-- Solo cuando el acceso ya no existe -->
+                                                    <MenuItem Header="🔗  Reubicar…" Click="Ctx_Relink_Click">
+                                                        <MenuItem.Style>
+                                                            <Style TargetType="MenuItem" BasedOn="{StaticResource FluentMenuItem}">
+                                                                <Setter Property="Foreground" Value="#D8FFFFFF"/>
+                                                                <Setter Property="FontSize"   Value="11.5"/>
+                                                                <Setter Property="FontFamily" Value="Segoe UI"/>
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsMissing}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </MenuItem.Style>
+                                                    </MenuItem>
                                                     <MenuItem Header="📂  Abrir ubicación" Click="Ctx_OpenLocation_Click"/>
                                                     <Separator/>
                                                     <MenuItem Header="✏  Renombrar"        Click="Ctx_Rename_Click"/>
@@ -548,6 +582,24 @@
                         </ScrollViewer>
                     </Grid>
                 </Border>
+                <!-- Panel FX cubre TODA la ventana (barra de título incluida), por encima del contenido y sin recibir input:
+                     así los efectos se ven también si el usuario transparenta el panel. -->
+                <fx:FxRenderVisual x:Name="PanelFxVisual"
+                                   Grid.Row="0"
+                                   Grid.RowSpan="2"
+                                   Panel.ZIndex="2"
+                                   Visibility="Collapsed"
+                                   IsHitTestVisible="False"
+                                   Focusable="False"/>
+
+                <!-- Efecto de borde: instancia propia e independiente del tema animado (se activa y se cambia aparte). -->
+                <fx:FxRenderVisual x:Name="PanelBorderFxVisual"
+                                   Grid.Row="0"
+                                   Grid.RowSpan="2"
+                                   Panel.ZIndex="3"
+                                   Visibility="Collapsed"
+                                   IsHitTestVisible="False"
+                                   Focusable="False"/>
             </Grid>
         </Grid>
     </Border>
