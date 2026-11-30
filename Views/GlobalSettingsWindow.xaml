@@ -591,7 +591,7 @@
                         <TextBlock Text=" · " Foreground="#7B8BA5" FontSize="13" VerticalAlignment="Center"/>
                         <TextBlock Text="Configuración Global" Foreground="#CBD5E1" FontSize="13" FontWeight="Normal" VerticalAlignment="Center"/>
                         <Border Background="#13233F" BorderBrush="#2563EB" BorderThickness="1" CornerRadius="10" Padding="8,2" Margin="12,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="v6.0 PRO" Foreground="#38BDF8" FontSize="11" FontWeight="Bold"/>
+                            <TextBlock Text="v6.1.0 PRO" Foreground="#38BDF8" FontSize="11" FontWeight="Bold"/>
                         </Border>
                     </StackPanel>
                     <!-- Buscador -->
@@ -2184,7 +2184,7 @@
                                                 <TextBlock Text="KUID Particle Engine Pro" Foreground="White" FontSize="12" FontWeight="SemiBold"/>
                                                 <TextBlock Text="Motor nativo DirectComposition / WebGL" Style="{StaticResource FieldLabel}"/>
                                             </StackPanel>
-                                            <TextBlock Text="v6.0.2" Foreground="#38BDF8" FontSize="11" FontFamily="Consolas" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                            <TextBlock Text="v6.1.0" Foreground="#38BDF8" FontSize="11" FontFamily="Consolas" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                         </Grid>
                                     </Border>
                                     <ItemsControl x:Name="ModsList">
