@@ -52,6 +52,7 @@ namespace KUID.Views
             }
             UpdateTitleInset();
             SyncFrameWithRestState();
+            ApplyColorFinish();   // el halo toma el color del marco
         }
 
         /// <summary>Un marco recién creado o cambiado en pleno reposo Fantasma nace ya atenuado (no a opacidad 1).</summary>

@@ -303,6 +303,19 @@ namespace KUID.Services
         }
 
         // ── Ajustes globales ──────────────────────────────────────────────────
+        private static List<string> CleanSwatches(List<string>? list, ref int n)
+        {
+            var clean = new List<string>();
+            foreach (var raw in list ?? new List<string>())
+            {
+                string h = (raw ?? string.Empty).Trim();
+                if (IsValidColor(h) && !clean.Exists(x => string.Equals(x, h, StringComparison.OrdinalIgnoreCase)) && clean.Count < 10)
+                    clean.Add(h);
+                else n++;
+            }
+            return clean;
+        }
+
         public static int SanitizeSettings(AppSettings s, List<string>? notes = null)
         {
             int n = 0;
@@ -327,6 +340,13 @@ namespace KUID.Services
             if (!IsValidColor(s.DefaultBackground))  { s.DefaultBackground  = d.DefaultBackground;  n++; Note(notes, "Color de fondo por defecto inválido."); }
             if (!IsValidColor(s.GlobalBorderColor))  { s.GlobalBorderColor  = d.GlobalBorderColor;  n++; Note(notes, "Color de borde global inválido."); }
             if (!IsValidColor(s.GlobalTitleColor))   { s.GlobalTitleColor   = d.GlobalTitleColor;   n++; Note(notes, "Color de título global inválido."); }
+
+            if (s.ColorFinishStrength < 0 || s.ColorFinishStrength > 100) { s.ColorFinishStrength = Math.Min(100, Math.Max(0, s.ColorFinishStrength)); n++; }
+            { string st = ColorFinishAnim.Norm(s.ColorAnimStyle); if (st != s.ColorAnimStyle) { s.ColorAnimStyle = st; n++; } }
+            { double sp = ColorFinishAnim.ClampSpeed(s.ColorAnimSpeed); if (sp != s.ColorAnimSpeed) { s.ColorAnimSpeed = sp; n++; } }
+            s.CustomSwatchesBg     = CleanSwatches(s.CustomSwatchesBg, ref n);
+            s.CustomSwatchesBorder = CleanSwatches(s.CustomSwatchesBorder, ref n);
+            s.CustomSwatchesTitle  = CleanSwatches(s.CustomSwatchesTitle, ref n);
 
             if (!Enum.IsDefined(typeof(FenceMode), s.DefaultMode))      { s.DefaultMode = d.DefaultMode;         n++; }
             if (!Enum.IsDefined(typeof(IconSize),  s.DefaultIconSize))  { s.DefaultIconSize = d.DefaultIconSize; n++; }

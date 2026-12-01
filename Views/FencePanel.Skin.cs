@@ -176,6 +176,7 @@ namespace KUID.Views
                 }
                 UpdateTitleInset();
 
+                ApplyColorFinish();   // el radio de esquinas cambió: los acabados lo siguen
                 if (refreshIcons) RefreshUI();
             }
             catch (Exception ex)

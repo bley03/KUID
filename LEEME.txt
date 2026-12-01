@@ -1,0 +1,11 @@
+KUID - colores, acabados y borde animado
+
+1) Copia estos archivos encima del proyecto (mismas rutas).
+2) Views/GlobalSettingsWindow.BorderFx.cs viene VACIO a proposito: al copiarlo sustituye al viejo (si no lo sustituyes, daran errores CbBorderFx... no existe).
+3) Archivos NUEVOS: Services/ColorFinishAnim.cs, Views/FencePanel.ColorFinish.cs,
+   Views/GlobalSettingsWindow.ColorPalettes.cs, Views/GlobalSettingsWindow.BorderAnim.cs
+4) Recompila.
+
+Nota: el motor antiguo del "Efecto de borde" (KUID.Fx.Core, FxPanelEffectService, FxBorderSettings)
+se deja intacto a propósito: los tests y los layouts ya guardados lo usan. Solo se quitó de la
+interfaz y se desactiva al cargar cada panel.

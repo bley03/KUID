@@ -41,6 +41,7 @@ namespace KUID.Views
                 if (borderBrush != null) fence.MainBorder.BorderBrush = borderBrush;
                 if (titleBrush  != null) fence.TitleBar.Background    = titleBrush;
                 fence.RefreshBorderFx();   // el efecto de borde automático sigue el color del marco
+                fence.ApplyColorFinish();
             }
 
             // Persist the new colors so they survive restarts
@@ -361,6 +362,7 @@ namespace KUID.Views
                 fence.MainBorder.BorderBrush = borderBrush!;
                 fence.TitleBar.Background    = titleBrush!;
                 fence.RefreshBorderFx();
+                fence.ApplyColorFinish();
 
                 // La opacidad global es el alfa del COLOR DE FONDO (ya aplicado arriba). Antes se asignaba
                 // además a fence.Opacity (la de TODA la ventana): se aplicaba dos veces (60 % x 60 % = 36 %)

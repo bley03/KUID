@@ -251,6 +251,22 @@ namespace KUID.Models
         // ── Live preview ─────────────────────────────────────────────────────
         public bool LiveColorPreview { get; set; } = true;
 
+        // ── Acabados de color (opcionales; apagados, los colores se ven tal cual) ─────────
+        /// <summary>Halo interior que sigue el color del borde (capas vectoriales, sin DropShadowEffect).</summary>
+        public bool ColorNeonGlow { get; set; } = false;
+        /// <summary>Reflejo nacarado muy sutil sobre el panel.</summary>
+        public bool ColorPearlSheen { get; set; } = false;
+        /// <summary>Intensidad de los acabados, 0–100.</summary>
+        public int ColorFinishStrength { get; set; } = 60;
+        /// <summary>Borde animado: off | breath | sweep | flicker. Anima el resplandor neón; reemplaza al antiguo «Efecto de borde».</summary>
+        public string ColorAnimStyle { get; set; } = "off";
+        /// <summary>Velocidad del borde animado (×), 0.25–3.</summary>
+        public double ColorAnimSpeed { get; set; } = 1.0;
+        /// <summary>Colores propios guardados con el botón «+» (máx. 10 por ranura).</summary>
+        public List<string> CustomSwatchesBg { get; set; } = new();
+        public List<string> CustomSwatchesBorder { get; set; } = new();
+        public List<string> CustomSwatchesTitle { get; set; } = new();
+
         // ── Actualizaciones automáticas ───────────────────────────────────────
         public bool     AutoCheckUpdates   { get; set; } = true;
         public string   UpdateChannel      { get; set; } = "stable";

@@ -52,7 +52,7 @@ namespace KUID.Views
             LoadPerformanceSettings();
             RefreshHomeQuick();
             LoadAnimationSettings();
-            LoadBorderFxSettings();
+            LoadBorderAnimSettings();
             TbStoragePath.Text = StorageService.StorageInfo;
             InitializeLivePreview();
             UpdateAnimColorSwatch();
@@ -186,6 +186,7 @@ namespace KUID.Views
             TbBgColor.Text     = _s.DefaultBackground;
             TbBorderColor.Text = _s.GlobalBorderColor;
             TbTitleColor.Text  = _s.GlobalTitleColor;
+            InitColorPalettes();
             UpdatePreviews();
 
             CbDefaultMode.SelectedIndex = _s.DefaultMode switch

@@ -391,6 +391,7 @@ namespace KUID.Views
             FxRecipeId = FxConfiguration.RecipeId;
             BorderFx = d.BorderFx?.Copy() ?? new FxBorderSettings();
             BorderFx.Sanitize();
+            BorderFx.Enabled = false;   // «Efecto de borde» antiguo retirado: lo reemplaza el borde animado (Acabados de color)
             IconAlign = d.IconAlign; IconVAlign = d.IconVAlign; LabelMode = d.LabelMode;
             PanelBorderWidth = d.BorderWidth; PanelCornerRadius = d.CornerRadius;
             TitleAlign = FenceLook.NormH(d.TitleAlign); TitleFontSize = d.TitleFontSize;
@@ -425,6 +426,7 @@ namespace KUID.Views
             _autoBorderTint = ColorMath.IsFactoryBorder(d.BorderColor) && MainBorder.BorderBrush is SolidColorBrush loadedBorder
                 ? loadedBorder.Color
                 : (Color?)null;
+            ApplyColorFinish();
 
             IsFolderPortal = d.IsFolderPortal;
             FolderPortalPath = d.FolderPortalPath;
