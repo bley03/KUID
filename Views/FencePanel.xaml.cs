@@ -711,6 +711,11 @@ namespace KUID.Views
                 el.BeginAnimation(UIElement.OpacityProperty, null);
                 el.Opacity = 1.0;
             }
+            if (_hudFrame != null)
+            {
+                _hudFrame.BeginAnimation(UIElement.OpacityProperty, null);
+                _hudFrame.Opacity = 1.0;
+            }
             _restRevealed = true;
             _restInvisible = false;
             _fxOverlay?.Suspend(false);
@@ -733,11 +738,27 @@ namespace KUID.Views
             _fxOverlay?.Suspend(_restInvisible);   // invisible: ni se ve ni debe gastar GPU
 
             double from = el.Opacity;                         // valor actual (incluye una animación en curso)
+            FadeFrameWithRest(mode, from, to, visible, instant);
             el.BeginAnimation(UIElement.OpacityProperty, null);
             el.Opacity = to;
             if (instant || !PerformanceState.Current.Animations) return;
 
             el.BeginAnimation(UIElement.OpacityProperty,
+                new DoubleAnimation(from, to, new Duration(TimeSpan.FromMilliseconds(visible ? 140 : 450)))
+                { FillBehavior = FillBehavior.Stop });
+        }
+
+        /// <summary>
+        /// El marco nuevo (HUD, Neón, Cristal…) es HERMANO de MainBorder en el Grid, no hijo, así que no hereda su opacidad:
+        /// en modo Fantasma se atenúa aparte y a la vez para que el panel quede realmente invisible en reposo.
+        /// </summary>
+        private void FadeFrameWithRest(string mode, double from, double to, bool visible, bool instant)
+        {
+            if (_hudFrame == null || mode != RestModes.Ghost) return;
+            _hudFrame.BeginAnimation(UIElement.OpacityProperty, null);
+            _hudFrame.Opacity = to;
+            if (instant || !PerformanceState.Current.Animations) return;
+            _hudFrame.BeginAnimation(UIElement.OpacityProperty,
                 new DoubleAnimation(from, to, new Duration(TimeSpan.FromMilliseconds(visible ? 140 : 450)))
                 { FillBehavior = FillBehavior.Stop });
         }
@@ -1210,29 +1231,14 @@ namespace KUID.Views
             FenceManager.Instance.SaveLayout();
         }
 
-        private GlobalSettingsWindow? _settingsWindow;
-
         private void BtnSettings_Click(object sender, RoutedEventArgs e)
         {
-            // La tuerca abre el menú base de KUID (Configuración Global), la misma
-            // ventana del menú de la bandeja. El diálogo individual anterior fallaba
-            // en InitializeComponent y detenía el depurador (parecía un congelamiento).
+            // La tuerca abre la misma Configuración Global que la bandeja: una sola ventana para toda la app
+            // (FenceManager la reutiliza si ya está abierta, aunque se abriera desde otro panel o desde el menú).
             try
             {
-                if (_settingsWindow != null && _settingsWindow.IsLoaded)
-                {
-                    BringToFront(_settingsWindow);
-                    return;
-                }
-
                 Logger.Info("Tuerca: abriendo Configuración Global...");
-                _settingsWindow = new GlobalSettingsWindow
-                {
-                    WindowStartupLocation = WindowStartupLocation.CenterScreen
-                };
-                _settingsWindow.Closed += (_, _) => _settingsWindow = null;
-                _settingsWindow.Show();
-                BringToFront(_settingsWindow);
+                FenceManager.Instance.OpenGlobalSettings();
             }
             catch (Exception ex)
             {

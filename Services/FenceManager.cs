@@ -843,10 +843,40 @@ namespace KUID.Services
         }
 
         // ── Dialogs ────────────────────────────────────────────────────────────
+        private GlobalSettingsWindow? _globalSettings;
+
+        /// <summary>
+        /// Abre Configuración Global. Hay UNA sola ventana en toda la app: si ya está abierta (desde la bandeja,
+        /// desde la tuerca de cualquier panel o desde la guía), se trae al frente en vez de abrir otra.
+        /// </summary>
         public void OpenGlobalSettings()
         {
-            var win = new GlobalSettingsWindow();
-            win.ShowDialog();
+            if (_globalSettings != null)
+            {
+                try
+                {
+                    if (_globalSettings.WindowState == WindowState.Minimized)
+                        _globalSettings.WindowState = WindowState.Normal;
+                    _globalSettings.Topmost = true;      // se sube una vez y se suelta: otra app puede taparla después
+                    _globalSettings.Activate();
+                    _globalSettings.Topmost = false;
+                    return;
+                }
+                catch (System.Exception err)
+                {
+                    Logger.Debug("La ventana de configuración anterior ya no es válida.", err);
+                    _globalSettings = null;
+                }
+            }
+
+            var win = new GlobalSettingsWindow { WindowStartupLocation = WindowStartupLocation.CenterScreen };
+            win.Closed += (_, _) =>
+            {
+                if (ReferenceEquals(_globalSettings, win)) _globalSettings = null;
+            };
+            _globalSettings = win;
+            win.Show();
+            win.Activate();
         }
 
         private void OpenSearch()

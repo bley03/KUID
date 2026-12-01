@@ -51,6 +51,16 @@ namespace KUID.Views
                 AccentBar.Visibility = ShowAccentBar ? Visibility.Visible : Visibility.Hidden;
             }
             UpdateTitleInset();
+            SyncFrameWithRestState();
+        }
+
+        /// <summary>Un marco recién creado o cambiado en pleno reposo Fantasma nace ya atenuado (no a opacidad 1).</summary>
+        private void SyncFrameWithRestState()
+        {
+            if (_hudFrame == null) return;
+            _hudFrame.BeginAnimation(UIElement.OpacityProperty, null);
+            bool resting = CurrentRestMode == RestModes.Ghost && !_restRevealed;
+            _hudFrame.Opacity = resting ? RestModes.ClampGhost(FenceManager.Instance.Settings.GhostRestOpacity) : 1.0;
         }
 
         private void UpdateHudClip()
