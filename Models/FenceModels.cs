@@ -297,6 +297,9 @@ namespace KUID.Models
         /// <summary>Color del marco de todos los paneles que no tengan uno propio ("" = el propio de cada estilo).</summary>
         public string PanelFrameColor { get; set; } = "";
 
+        /// <summary>true = el marco (del estilo que sea) toma el «Color del borde» de Apariencia y lo sigue en vivo.</summary>
+        public bool PanelFrameFollowBorder { get; set; } = false;
+
         /// <summary>Atajo de Peek en texto canónico («Ctrl+Alt+Space»). Win+Espacio era el cambio de idioma de Windows y chocaba con él.</summary>
         public string PeekHotkey { get; set; } = "Ctrl+Alt+Space";
 

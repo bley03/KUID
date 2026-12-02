@@ -392,7 +392,7 @@
                             </ComboBox>
                             <TextBlock x:Name="TxtAnimPlanNote" Visibility="Collapsed" Foreground="#FFB454"
                                        FontSize="10.5" TextWrapping="Wrap" Margin="0,2,0,8"
-                                       Text="⏸ Las animaciones están en pausa por el perfil de rendimiento actual (Gaming o Ahorro). Cámbialo a Equilibrado en Configuración → Rendimiento para verlas."/>
+                                       Text="⏸ Las partículas están desactivadas por el modo Gaming. Cámbialo a Equilibrado o Ahorro en Configuración → Rendimiento para verlas."/>
                             <TextBlock Text="PERSONALIZAR  (temas ✦ y mods con «Type»)"
                                        Foreground="#8899AA" FontSize="10" FontWeight="SemiBold" Margin="0,6,0,8"/>
 

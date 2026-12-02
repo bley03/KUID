@@ -76,8 +76,8 @@ namespace KUID.Views
 
             if (AnimationTheme == "none") return;
 
-            // Modo Gaming / Ahorro: la animación elegida se recuerda pero no se arranca (ni sus temporizadores).
-            if (!PerformanceState.Current.Animations)
+            // Modo Gaming: la animación elegida se recuerda pero no se arranca (ni sus temporizadores).
+            if (!PerformanceState.Current.AmbientFx)
             {
                 _animPausedByPlan = true;
                 Logger.Info($"Animación «{AnimationTheme}» en pausa: perfil de rendimiento {PerformanceState.Current.Profile}.");

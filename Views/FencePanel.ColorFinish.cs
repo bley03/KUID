@@ -131,7 +131,7 @@ namespace KUID.Views
 
             if (configured) HookFinishThrottle(); else UnhookFinishThrottle();
 
-            bool want = configured && IsVisible && !FxThrottle.Paused && !FxThrottle.IsCovered(this);
+            bool want = configured && IsVisible && !FxThrottle.IdlePaused && !FxThrottle.IsCovered(this);
             double speed = ColorFinishAnim.ClampSpeed(s.ColorAnimSpeed);
             bool colorBound = style == ColorFinishAnim.Sweep || ColorFinishAnim.IsHue(style);   // estos dependen del color
             string key = !want ? string.Empty

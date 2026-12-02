@@ -591,7 +591,7 @@
                         <TextBlock Text=" · " Foreground="#7B8BA5" FontSize="13" VerticalAlignment="Center"/>
                         <TextBlock Text="Configuración Global" Foreground="#CBD5E1" FontSize="13" FontWeight="Normal" VerticalAlignment="Center"/>
                         <Border Background="#13233F" BorderBrush="#2563EB" BorderThickness="1" CornerRadius="10" Padding="8,2" Margin="12,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="v6.1.0 PRO" Foreground="#38BDF8" FontSize="11" FontWeight="Bold"/>
+                            <TextBlock Text="v6.1.1 PRO" Foreground="#38BDF8" FontSize="11" FontWeight="Bold"/>
                         </Border>
                     </StackPanel>
                     <!-- Buscador -->
@@ -1120,10 +1120,10 @@
                                 <StackPanel>
                                     <StackPanel.Resources>
                                         <Style x:Key="Dot" TargetType="Border">
-                                            <Setter Property="Width" Value="18"/>
-                                            <Setter Property="Height" Value="18"/>
-                                            <Setter Property="CornerRadius" Value="9"/>
-                                            <Setter Property="Margin" Value="3,2"/>
+                                            <Setter Property="Width" Value="20"/>
+                                            <Setter Property="Height" Value="20"/>
+                                            <Setter Property="CornerRadius" Value="6"/>
+                                            <Setter Property="Margin" Value="2.5,2"/>
                                             <Setter Property="BorderBrush" Value="#26354F"/>
                                             <Setter Property="BorderThickness" Value="1"/>
                                             <Setter Property="Cursor" Value="Hand"/>
@@ -1404,7 +1404,7 @@
                                         <ComboBoxItem Tag="fx-bokeh">◉ Orbes</ComboBoxItem>
                                         <ComboBoxItem Tag="fx-fog">☁ Niebla</ComboBoxItem>
                                     </ComboBox>
-                                    <TextBlock x:Name="TxtAnimPauseNote" Text="Nota: las partículas están pausadas por modo Gaming o ahorro de batería." Foreground="#F59E0B" FontSize="11" Margin="0,4,0,0" Visibility="Collapsed"/>
+                                    <TextBlock x:Name="TxtAnimPauseNote" Text="Nota: las partículas están desactivadas por el modo Gaming." Foreground="#F59E0B" FontSize="11" Margin="0,4,0,0" Visibility="Collapsed"/>
                                     <!-- Paleta de color del efecto -->
                                     <Grid Margin="0,14,0,6">
                                         <TextBlock Text="Color (para temas ✦ y mods de partículas)" Style="{StaticResource FieldLabel}"/>
@@ -1804,6 +1804,8 @@
                                                 ToolTip="Elegir color del marco" MouseLeftButtonUp="FrameColorSwatch_Click"/>
                                         <Button Grid.Column="2" Content="Auto" Style="{StaticResource OutlineBtn}" Click="BtnFrameColorAuto_Click"/>
                                     </Grid>
+                                    <CheckBox x:Name="CbFrameFollowBorder" Content="Usar el color del borde (Apariencia)" Style="{StaticResource ModernCb}" FontWeight="SemiBold" Click="CbFrameFollowBorder_Click"/>
+                                    <TextBlock Text="El marco sigue en vivo el «Color del borde» de Apariencia, sea cual sea su estilo. Elegir un color o pulsar Auto lo desactiva." Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="24,-6,0,0"/>
                                 </StackPanel>
                             </Border>
                             <Border Background="#0D121D" CornerRadius="12" BorderBrush="#162034" BorderThickness="1" Padding="18,16" Margin="0,0,0,14">
@@ -2124,7 +2126,7 @@
                                             <RadioButton.Content>
                                                 <StackPanel>
                                                     <TextBlock Text="Ahorro de recursos" Foreground="White" FontSize="12" FontWeight="SemiBold"/>
-                                                    <TextBlock Text="Sin animaciones ni efectos visuales y sin comprobar actualizaciones: ideal para portátiles con batería." Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                    <TextBlock Text="Efectos a 30 fps y con menos partículas, sin transiciones de panel ni sombras, y sin comprobar actualizaciones: ideal para portátiles con batería." Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                                 </StackPanel>
                                             </RadioButton.Content>
                                         </RadioButton>
@@ -2132,7 +2134,7 @@
                                             <RadioButton.Content>
                                                 <StackPanel>
                                                     <TextBlock Text="Gaming (máximo rendimiento)" Foreground="White" FontSize="12" FontWeight="SemiBold"/>
-                                                    <TextBlock Text="Pausa animaciones, efectos, avisos y tareas en segundo plano para dejar toda la potencia a tus juegos." Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                    <TextBlock Text="Retira las partículas y las sombras y pausa avisos y tareas en segundo plano para dejar toda la potencia a tus juegos. El borde animado se conserva." Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                                 </StackPanel>
                                             </RadioButton.Content>
                                         </RadioButton>
@@ -2238,7 +2240,7 @@
                                                 <TextBlock Text="KUID Particle Engine Pro" Foreground="White" FontSize="12" FontWeight="SemiBold"/>
                                                 <TextBlock Text="Motor nativo DirectComposition / WebGL" Style="{StaticResource FieldLabel}"/>
                                             </StackPanel>
-                                            <TextBlock Text="v6.1.0" Foreground="#38BDF8" FontSize="11" FontFamily="Consolas" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                            <TextBlock Text="v6.1.1" Foreground="#38BDF8" FontSize="11" FontFamily="Consolas" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                         </Grid>
                                     </Border>
                                     <ItemsControl x:Name="ModsList">

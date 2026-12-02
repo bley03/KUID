@@ -89,6 +89,49 @@ namespace KUID.Views
             FillPalette(PalBg,     0, PaletteBg_Click,     _s.CustomSwatchesBg,     TbBgColor);
             FillPalette(PalBorder, 1, PaletteBorder_Click, _s.CustomSwatchesBorder, TbBorderColor);
             FillPalette(PalTitle,  2, PaletteTitle_Click,  _s.CustomSwatchesTitle,  TbTitleColor);
+            RefreshColorFieldStates();
+        }
+
+        // ── Estado de los campos de color ─────────────────────────────────────
+        private static readonly Brush ColorRing    = FrozenBrush(0xE2, 0xE8, 0xF0);
+        private static readonly Brush ColorInvalid = FrozenBrush(0xEF, 0x44, 0x44);
+        private static readonly Brush ColorInvalidText = FrozenBrush(0xFC, 0xA5, 0xA5);
+
+        private static Brush FrozenBrush(byte r, byte g, byte b)
+        {
+            var br = new SolidColorBrush(Color.FromRgb(r, g, b));
+            br.Freeze();
+            return br;
+        }
+
+        /// <summary>
+        /// Deja a la vista qué color está en uso: la muestra de la paleta que coincide con el valor actual lleva un aro claro,
+        /// y un valor mal escrito en el campo se marca en rojo (en vez de ignorarse sin avisar).
+        /// </summary>
+        private void RefreshColorFieldStates()
+        {
+            if (TbBgColor == null || TbBorderColor == null || TbTitleColor == null ||
+                PalBg == null || PalBorder == null || PalTitle == null) return;
+            MarkColorField(TbBgColor,     PalBg,     ignoreAlpha: true);    // el fondo toma su alfa del deslizador de opacidad
+            MarkColorField(TbBorderColor, PalBorder, ignoreAlpha: false);
+            MarkColorField(TbTitleColor,  PalTitle,  ignoreAlpha: false);
+        }
+
+        private static void MarkColorField(TextBox field, WrapPanel palette, bool ignoreAlpha)
+        {
+            bool valid = TryParseColor(field.Text, out Color current);
+            if (valid) { field.ClearValue(TextBox.ForegroundProperty); field.ClearValue(TextBox.BorderBrushProperty); }
+            else { field.Foreground = ColorInvalidText; field.BorderBrush = ColorInvalid; }
+
+            foreach (UIElement child in palette.Children)
+            {
+                if (child is not Border dot || dot.Tag is not string hex) continue;
+                bool match = valid && TryParseColor(hex, out Color sw) &&
+                             sw.R == current.R && sw.G == current.G && sw.B == current.B &&
+                             (ignoreAlpha || sw.A == current.A);
+                if (match) { dot.BorderBrush = ColorRing; dot.BorderThickness = new Thickness(2); }
+                else { dot.ClearValue(Border.BorderBrushProperty); dot.ClearValue(Border.BorderThicknessProperty); }
+            }
         }
 
         private void FillPalette(WrapPanel host, int slot, MouseButtonEventHandler click, List<string> mine, TextBox target)

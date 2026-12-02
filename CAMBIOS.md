@@ -1,4 +1,25 @@
-# KUID 6.1.0 PRO  ·  instalador KUID_Setup_1.0.2.exe
+# KUID 6.1.1 PRO  ·  instalador KUID_Setup_1.0.3.exe
+
+Dos números: **6.1.1 PRO** es el nombre que se ve en la configuración; **1.0.3** es la versión técnica (`KUID.csproj`),
+la que usa el actualizador y lleva el instalador (siempre mayor que la última publicada, 1.0.2).
+
+## Novedades de 1.0.3
+- **Colores personalizados rehechos** — pestañas de paletas (Clásicos, Mate, Neón, Perlados, Míos), muestras propias con «+»,
+  la muestra en uso lleva un aro, y un hex mal escrito se marca en rojo.
+- **Acabados de color y borde animado** — resplandor neón, brillo perlado y siete estilos de borde animado (30 fps, se pausan solos
+  con un juego a pantalla completa o con el usuario ausente).
+- **Color del marco** — nueva casilla «Usar el color del borde (Apariencia)»: cualquier estilo de marco sigue en vivo el color del borde;
+  la muestra enseña siempre el color real.
+- **Perfiles de rendimiento** — Ahorro: efectos a 30 fps y con el 40 % de partículas. Gaming: las partículas se retiran del todo
+  (ya no se quedan congeladas) y se conserva el borde animado. Al cambiar de perfil el cambio es inmediato.
+
+## Correcciones
+- Los marcos nuevos (HUD, Neón, Rojo, Violeta, Minimalista, Cristal) ahora se ocultan del todo en modo Fantasma.
+- Configuración Global ya no se abre varias veces: una sola ventana para toda la app (bandeja, tuerca y guía).
+
+---
+
+## 1.0.2 · KUID 6.1.0 PRO
 
 Dos números, cada uno con su trabajo:
 - **6.1.0 PRO** es el nombre que se ve en la configuración (marca de la versión).

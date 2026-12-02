@@ -19,14 +19,31 @@ namespace KUID.Services
         bool LivePortalRefresh,   // FileSystemWatcher de los portales de carpeta
         bool UpdateChecks)        // comprobaciones de actualización en segundo plano
     {
+        /// <summary>
+        /// Partículas y efectos ambientales (de panel y de escritorio). Con false desaparecen limpiamente (no se congelan).
+        /// El borde animado y los acabados de color NO dependen de esto: siguen activos en todos los perfiles
+        /// (pausan solos con un juego a pantalla completa o con el usuario ausente).
+        /// </summary>
+        public bool AmbientFx { get; init; } = true;
+
+        /// <summary>Multiplicador de partículas de los efectos (1 = las del efecto; menos = más ligero).</summary>
+        public double ParticleDensity { get; init; } = 1.0;
+
+        /// <summary>30 = los efectos van a 30 fps; 0 = el «Límite de FPS» que haya elegido el usuario.</summary>
+        public int FpsCap { get; init; } = 0;
+
         public static readonly PerformancePlan Balanced =
             new(PerformanceProfile.Balanced, true, true, true, true, true, true);
 
+        // Gaming: sin partículas ni sombras (el efecto se retira, no se congela); el borde animado se conserva.
         public static readonly PerformancePlan Gaming =
-            new(PerformanceProfile.Gaming, false, false, false, false, false, false);
+            new(PerformanceProfile.Gaming, false, false, false, false, false, false)
+            { AmbientFx = false, ParticleDensity = 0.0, FpsCap = 30 };
 
+        // Ahorro: los efectos siguen vivos pero ligeros: 30 fps y menos partículas; sin transiciones ni sombras.
         public static readonly PerformancePlan PowerSaver =
-            new(PerformanceProfile.PowerSaver, false, false, true, true, true, false);
+            new(PerformanceProfile.PowerSaver, false, false, true, true, true, false)
+            { AmbientFx = true, ParticleDensity = 0.4, FpsCap = 30 };
     }
 
     /// <summary>Decisiones de perfil. LÓGICA PURA (se prueba sin interfaz).</summary>

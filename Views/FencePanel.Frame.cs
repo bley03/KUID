@@ -80,8 +80,9 @@ namespace KUID.Views
             {
                 _hudFrame.Accent = custom;
             }
-            else if (kind == FrameKind.Hud)
+            else if (kind == FrameKind.Hud || FenceManager.Instance.Settings.PanelFrameFollowBorder)
             {
+                // El HUD siempre sigue el borde; el resto de estilos solo si se activó «Usar el color del borde».
                 Color c = MainBorder.BorderBrush is SolidColorBrush b ? b.Color : _accentColor;
                 double luma = 0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B;
                 if (luma < 70) c = _accentColor;

@@ -147,7 +147,20 @@ namespace KUID.Services
         }
 
         /// <summary>Aplica el «Límite de FPS» de Configuración al ritmo de los efectos (0 = sin límite → fluido).</summary>
-        public void ApplyFpsCap(int cap) => _host.SetTargetFramesPerSecond(FxRuntimeHostService.TargetFpsForCap(cap));
+        public void ApplyFpsCap(int cap)
+        {
+            _userFpsCap = cap;
+            ApplyEffectiveFps();
+        }
+
+        private int _userFpsCap;
+
+        /// <summary>Ahorro y Gaming fijan 30 fps; Equilibrado respeta el «Límite de FPS» del usuario. El host es compartido con Desktop FX.</summary>
+        private void ApplyEffectiveFps()
+        {
+            int cap = PerformanceState.Current.FpsCap == 30 ? 30 : _userFpsCap;
+            _host.SetTargetFramesPerSecond(FxRuntimeHostService.TargetFpsForCap(cap));
+        }
 
         public void UnregisterBorder(string fenceId) => UnregisterFence(fenceId + BorderSlot);
 
@@ -211,12 +224,17 @@ namespace KUID.Services
                 return;
             }
 
-            if (!PerformanceState.Current.Animations)
+            PerformancePlan plan = PerformanceState.Current;
+            if (!plan.AmbientFx)
             {
                 if ((currentState.PauseReasons & FxPauseReason.PerformancePolicy) == 0)
                     _host.PauseInstance(entry.InstanceId, FxPauseReason.PerformancePolicy);
+                // El efecto se retira por completo: sin esto el visual conservaba el último fotograma y las partículas
+                // se quedaban congeladas sobre el panel.
+                entry.Visual.SetFrames(Array.Empty<FxRenderFrame>());
                 return;
             }
+            ApplyPlanDensity(entry, plan.ParticleDensity);
 
             if ((currentState.PauseReasons & FxPauseReason.OwnerHidden) != 0)
                 _host.ResumeInstance(entry.InstanceId, FxPauseReason.OwnerHidden);
@@ -253,9 +271,16 @@ namespace KUID.Services
             _host.SetPointer(entry.InstanceId, point.X, point.Y, inside: true, pressed);
         }
 
+        private void ApplyPlanDensity(PanelEntry entry, double density)
+        {
+            if (entry.AppliedDensity == density) return;
+            if (_host.SetInstanceDensity(entry.InstanceId, density)) entry.AppliedDensity = density;
+        }
+
         private void OnPerformanceChanged(PerformancePlan _)
         {
             if (_disposed) return;
+            ApplyEffectiveFps();
             foreach (PanelEntry entry in _panels.Values.ToArray()) Synchronize(entry);
         }
 
@@ -365,6 +390,7 @@ namespace KUID.Services
             public string ConfigurationKey { get; }
             public FxInstanceId InstanceId { get; }
             public FxRenderFrame[] FrameBuffer { get; } = new FxRenderFrame[1];
+            public double AppliedDensity { get; set; } = 1.0;
             public DependencyPropertyChangedEventHandler VisibilityHandler { get; set; } = null!;
             public DependencyPropertyChangedEventHandler VisualVisibilityHandler { get; set; } = null!;
             public SizeChangedEventHandler SizeChangedHandler { get; set; } = null!;

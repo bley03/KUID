@@ -239,14 +239,36 @@ namespace KUID.Views
             AutoSaveSettings();
         }
 
+        /// <summary>
+        /// La muestra enseña SIEMPRE el color que de verdad lleva el marco (antes, en Auto, quedaba vacía y parecía deshabilitada):
+        /// el elegido, el del borde de Apariencia, o el propio del estilo.
+        /// </summary>
         private void RefreshFrameColorSwatch()
         {
-            if (FrameColorSwatch == null) return;
+            if (FrameColorSwatch == null || TbBorderColor == null || CbPanelFrame == null) return;
+            Color shown;
+            string tip;
             try
             {
-                FrameColorSwatch.Background = string.IsNullOrWhiteSpace(_s.PanelFrameColor)
-                    ? Brushes.Transparent
-                    : new SolidColorBrush((Color)ColorConverter.ConvertFromString(_s.PanelFrameColor));
+                var kind = FrameKinds.Parse(_s.PanelFrameStyle);
+                if (!string.IsNullOrWhiteSpace(_s.PanelFrameColor))
+                {
+                    shown = (Color)ColorConverter.ConvertFromString(_s.PanelFrameColor);
+                    tip = "Color elegido · clic para cambiarlo";
+                }
+                else if (_s.PanelFrameFollowBorder || kind == FrameKind.Hud)
+                {
+                    shown = TryParseColor(TbBorderColor.Text, out var border) ? border : FrameKinds.Palette(FrameKind.Hud);
+                    tip = "Sigue el color del borde (Apariencia) · clic para elegir otro";
+                }
+                else
+                {
+                    shown = FrameKinds.Palette(kind);
+                    tip = "Auto: color propio del estilo · clic para elegir otro";
+                }
+                shown.A = 0xFF;
+                FrameColorSwatch.Background = new SolidColorBrush(shown);
+                FrameColorSwatch.ToolTip = tip;
             }
             catch { FrameColorSwatch.Background = Brushes.Transparent; }
         }
@@ -260,6 +282,7 @@ namespace KUID.Views
             if (!dlg.Confirmed) return;
             var c = dlg.SelectedColor;
             _s.PanelFrameColor = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
+            SetFrameFollowBorder(false);   // un color elegido a mano manda sobre «seguir el borde»
             RefreshFrameColorSwatch();
             ApplyFrameColorToFences();
         }
@@ -267,8 +290,28 @@ namespace KUID.Views
         private void BtnFrameColorAuto_Click(object sender, RoutedEventArgs e)
         {
             _s.PanelFrameColor = "";
+            SetFrameFollowBorder(false);   // Auto = el color propio del estilo
             RefreshFrameColorSwatch();
             ApplyFrameColorToFences();
+        }
+
+        private void CbFrameFollowBorder_Click(object sender, RoutedEventArgs e)
+        {
+            if (_loading) return;
+            bool follow = CbFrameFollowBorder.IsChecked == true;
+            _s.PanelFrameFollowBorder = follow;
+            if (follow) _s.PanelFrameColor = "";   // seguir el borde y fijar un color a la vez no tiene sentido
+            RefreshFrameColorSwatch();
+            ApplyFrameColorToFences();
+        }
+
+        private void SetFrameFollowBorder(bool value)
+        {
+            _s.PanelFrameFollowBorder = value;
+            bool prev = _loading;
+            _loading = true;
+            if (CbFrameFollowBorder != null) CbFrameFollowBorder.IsChecked = value;
+            _loading = prev;
         }
 
         /// <summary>El color elegido aquí manda sobre el de cada panel: se quitan los colores propios y se redibuja.</summary>
@@ -302,6 +345,7 @@ namespace KUID.Views
             if (CbPanelFrame.SelectedItem is not ComboBoxItem it) return;
             _s.PanelFrameStyle = FrameKinds.All[(int)FrameKinds.Parse(it.Tag?.ToString())];
             foreach (var fence in FenceManager.Instance.Fences) fence.ApplyPanelFrame();
+            RefreshFrameColorSwatch();   // el «Auto» enseña el color propio del estilo nuevo
             AutoSaveSettings();
         }
 

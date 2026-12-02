@@ -315,6 +315,23 @@ namespace KUID.Services.Fx.Runtime
             }
         }
 
+        /// <summary>Escala la cantidad de partículas de una instancia (perfil de rendimiento); al bajar, las sobrantes se retiran.</summary>
+        public bool SetDensity(FxInstanceId id, double density)
+        {
+            VerifyOwnerThread();
+            if (!double.IsFinite(density)) return false;
+            lock (_gate)
+            {
+                ThrowIfDisposed();
+                if (!_instances.TryGetValue(id, out InstanceEntry? entry) || entry.Simulation == null ||
+                    entry.State is FxInstanceState.Faulted or FxInstanceState.Disposed)
+                    return false;
+
+                entry.Simulation.Density = density;
+                return true;
+            }
+        }
+
         /// <summary>Forwards surface-local pointer input to one simulation without exposing that simulation.</summary>
         public bool SetPointer(FxInstanceId id, double x, double y, bool inside, bool pressed = false)
         {

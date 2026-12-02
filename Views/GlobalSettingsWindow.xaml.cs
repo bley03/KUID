@@ -136,8 +136,9 @@ namespace KUID.Views
             CbPushPanels.IsChecked = _s.PushPanelsOnExpand;
             SelectByTag(CbTitleIconStyle, TitleIconSets.Norm(_s.TitleIconStyle));
             RefreshTitleIconPreview();
-            RefreshFrameColorSwatch();
             SelectByTag(CbPanelFrame, FrameKinds.All[(int)FrameKinds.Parse(_s.PanelFrameStyle)]);
+            CbFrameFollowBorder.IsChecked = _s.PanelFrameFollowBorder;
+            RefreshFrameColorSwatch();
             CbEnableSnapping.IsChecked     = _s.EnableSnapping;
             CbSnapScreenEdges.IsChecked    = _s.SnapToScreenEdges;
             CbSnapScreenCenter.IsChecked   = _s.SnapToScreenCenter;
@@ -209,6 +210,8 @@ namespace KUID.Views
         private void UpdatePreviews()
         {
             UpdateCardSelection();
+            RefreshColorFieldStates();
+            RefreshFrameColorSwatch();
             if (BgPreview == null) return;
             SolidColorBrush? bg = TryParseBrush(TbBgColor.Text,     out var bgB) ? bgB : null;
             SolidColorBrush? br = TryParseBrush(TbBorderColor.Text, out var brB) ? brB : null;
@@ -244,7 +247,7 @@ namespace KUID.Views
 
             // Efecto del motor de recetas (fxr-*): se resuelve una sola vez y cada panel de muestra crea su propia capa.
             FxRecipe? previewRecipe = null;
-            if (PerformanceState.Current.Animations && FxLibrary.IsRecipeTheme(animTheme)
+            if (PerformanceState.Current.AmbientFx && FxLibrary.IsRecipeTheme(animTheme)
                 && FxLibrary.TryResolve(animTheme, ModsFolder, out FxRecipe resolvedRecipe))
                 previewRecipe = resolvedRecipe;
             string previewOverride = AnimationThemes.NormalizeColorList(TbAuroraColors?.Text);
@@ -299,7 +302,7 @@ namespace KUID.Views
                     p.CurrentRecipeId = null;
                 }
 
-                if (hasParticles && PerformanceState.Current.Animations)
+                if (hasParticles && PerformanceState.Current.AmbientFx)
                 {
                     if (p.FxOverlay == null || p.CurrentKind != kind)
                     {

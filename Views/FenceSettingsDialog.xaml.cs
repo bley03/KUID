@@ -105,7 +105,7 @@ namespace KUID.Views
             SliderAnimDensity.Value     = _fence.AnimationDensity;
             TbAnimSpeed.Text            = $"{_fence.AnimationSpeed:0.0}×";
             TbAnimDensity.Text          = $"{_fence.AnimationDensity:0.0}×";
-            TxtAnimPlanNote.Visibility  = PerformanceState.Current.Animations ? Visibility.Collapsed : Visibility.Visible;
+            TxtAnimPlanNote.Visibility  = PerformanceState.Current.AmbientFx ? Visibility.Collapsed : Visibility.Visible;
         }
 
         // ── Events ─────────────────────────────────────────────────────────────
