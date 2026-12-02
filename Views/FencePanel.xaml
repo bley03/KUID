@@ -600,6 +600,49 @@
                                    Visibility="Collapsed"
                                    IsHitTestVisible="False"
                                    Focusable="False"/>
+
+            </Grid>
+
+            <!-- Acabados de color opcionales (neón / perlado) y borde animado. Van FUERA de MainGrid a propósito:
+                 con partículas, MainGrid se guarda como textura; si esto animara dentro, invalidaría esa caché en cada fotograma.
+                 Capas vectoriales estáticas (la animación solo mueve opacidad o gira un degradado). Ocultas por defecto:
+                 con los acabados apagados el panel se ve exactamente como siempre. -->
+            <Grid x:Name="FinishLayer"
+                  Panel.ZIndex="4"
+                  Visibility="Collapsed"
+                  IsHitTestVisible="False">
+                <Border x:Name="PearlSheen" Visibility="Collapsed" IsHitTestVisible="False" BorderThickness="1">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#00FFFFFF" Offset="0.00"/>
+                            <GradientStop Color="#26FFD1F0" Offset="0.22"/>
+                            <GradientStop Color="#22C9E6FF" Offset="0.46"/>
+                            <GradientStop Color="#26D2FFE6" Offset="0.68"/>
+                            <GradientStop Color="#20E3D1FF" Offset="0.86"/>
+                            <GradientStop Color="#00FFFFFF" Offset="1.00"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <Border.BorderBrush>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#80FFD1F0" Offset="0.00"/>
+                            <GradientStop Color="#80C9E6FF" Offset="0.35"/>
+                            <GradientStop Color="#80D2FFE6" Offset="0.65"/>
+                            <GradientStop Color="#80E3D1FF" Offset="1.00"/>
+                        </LinearGradientBrush>
+                    </Border.BorderBrush>
+                </Border>
+                <Grid x:Name="GlowHost" IsHitTestVisible="False">
+                    <Border x:Name="GlowTop"    VerticalAlignment="Top"    HorizontalAlignment="Stretch" Visibility="Collapsed" IsHitTestVisible="False"/>
+                    <Border x:Name="GlowBottom" VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Visibility="Collapsed" IsHitTestVisible="False"/>
+                    <Border x:Name="GlowLeft"   HorizontalAlignment="Left"  VerticalAlignment="Stretch" Visibility="Collapsed" IsHitTestVisible="False"/>
+                    <Border x:Name="GlowRight"  HorizontalAlignment="Right" VerticalAlignment="Stretch" Visibility="Collapsed" IsHitTestVisible="False"/>
+                    <Border x:Name="GlowEdge2" Visibility="Collapsed" IsHitTestVisible="False"/>
+                    <Border x:Name="GlowEdge1" Visibility="Collapsed" IsHitTestVisible="False"/>
+                </Grid>
+                <Grid x:Name="SweepHost" Visibility="Collapsed" IsHitTestVisible="False">
+                    <Border x:Name="SweepHalo" BorderThickness="7" Opacity="0.30" IsHitTestVisible="False"/>
+                    <Border x:Name="SweepCore" BorderThickness="2" IsHitTestVisible="False"/>
+                </Grid>
             </Grid>
         </Grid>
     </Border>

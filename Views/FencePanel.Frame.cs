@@ -51,6 +51,17 @@ namespace KUID.Views
                 AccentBar.Visibility = ShowAccentBar ? Visibility.Visible : Visibility.Hidden;
             }
             UpdateTitleInset();
+            SyncFrameWithRestState();
+            ApplyColorFinish();   // el halo toma el color del marco
+        }
+
+        /// <summary>Un marco recién creado o cambiado en pleno reposo Fantasma nace ya atenuado (no a opacidad 1).</summary>
+        private void SyncFrameWithRestState()
+        {
+            if (_hudFrame == null) return;
+            _hudFrame.BeginAnimation(UIElement.OpacityProperty, null);
+            bool resting = CurrentRestMode == RestModes.Ghost && !_restRevealed;
+            _hudFrame.Opacity = resting ? RestModes.ClampGhost(FenceManager.Instance.Settings.GhostRestOpacity) : 1.0;
         }
 
         private void UpdateHudClip()
@@ -69,8 +80,9 @@ namespace KUID.Views
             {
                 _hudFrame.Accent = custom;
             }
-            else if (kind == FrameKind.Hud)
+            else if (kind == FrameKind.Hud || FenceManager.Instance.Settings.PanelFrameFollowBorder)
             {
+                // El HUD siempre sigue el borde; el resto de estilos solo si se activó «Usar el color del borde».
                 Color c = MainBorder.BorderBrush is SolidColorBrush b ? b.Color : _accentColor;
                 double luma = 0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B;
                 if (luma < 70) c = _accentColor;

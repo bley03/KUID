@@ -41,6 +41,7 @@ namespace KUID.Views
                 if (borderBrush != null) fence.MainBorder.BorderBrush = borderBrush;
                 if (titleBrush  != null) fence.TitleBar.Background    = titleBrush;
                 fence.RefreshBorderFx();   // el efecto de borde automático sigue el color del marco
+                fence.ApplyColorFinish();
             }
 
             // Persist the new colors so they survive restarts
@@ -206,6 +207,7 @@ namespace KUID.Views
 
         private void TbBgColor_TextChanged(object sender, TextChangedEventArgs e)
         {
+            RefreshColorFieldStates();
             if (_loading || BgPreview == null) return;
             if (TryParseBrush(TbBgColor.Text, out var br))
             {
@@ -225,17 +227,20 @@ namespace KUID.Views
 
         private void TbBorderColor_TextChanged(object sender, TextChangedEventArgs e)
         {
+            RefreshColorFieldStates();
             if (_loading || BorderPreview == null) return;
             if (TryParseBrush(TbBorderColor.Text, out var br))
             {
                 BorderPreview.Background = br;
                 _s.GlobalBorderColor = TbBorderColor.Text;
+                RefreshFrameColorSwatch();   // si el marco sigue al borde, su muestra cambia con él
             }
             AutoSaveAndLiveApply();
         }
 
         private void TbTitleColor_TextChanged(object sender, TextChangedEventArgs e)
         {
+            RefreshColorFieldStates();
             if (_loading || TitlePreview == null) return;
             if (TryParseBrush(TbTitleColor.Text, out var br))
             {
@@ -361,6 +366,7 @@ namespace KUID.Views
                 fence.MainBorder.BorderBrush = borderBrush!;
                 fence.TitleBar.Background    = titleBrush!;
                 fence.RefreshBorderFx();
+                fence.ApplyColorFinish();
 
                 // La opacidad global es el alfa del COLOR DE FONDO (ya aplicado arriba). Antes se asignaba
                 // además a fence.Opacity (la de TODA la ventana): se aplicaba dos veces (60 % x 60 % = 36 %)

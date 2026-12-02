@@ -105,7 +105,7 @@ namespace KUID.Views
             SliderAnimDensity.Value     = _fence.AnimationDensity;
             TbAnimSpeed.Text            = $"{_fence.AnimationSpeed:0.0}×";
             TbAnimDensity.Text          = $"{_fence.AnimationDensity:0.0}×";
-            TxtAnimPlanNote.Visibility  = PerformanceState.Current.Animations ? Visibility.Collapsed : Visibility.Visible;
+            TxtAnimPlanNote.Visibility  = PerformanceState.Current.AmbientFx ? Visibility.Collapsed : Visibility.Visible;
         }
 
         // ── Events ─────────────────────────────────────────────────────────────
@@ -135,6 +135,7 @@ namespace KUID.Views
             if (TryParseBrush(TbBorderColor.Text, out var brush))
             {
                 _fence.MainBorder.BorderBrush = brush!;
+                _fence.ApplyColorFinish();
                 BorderPreview.Background = brush!;
                 Save();
             }
@@ -186,6 +187,7 @@ namespace KUID.Views
 
             _fence.MainBorder.Background  = bgBrush!;
             _fence.MainBorder.BorderBrush = borBrush!;
+            _fence.ApplyColorFinish();
             _fence.TitleBar.Background    = titBrush!;
             BgPreview.Background     = bgBrush!;
             BorderPreview.Background  = borBrush!;
@@ -231,6 +233,7 @@ namespace KUID.Views
             TryParseBrush("#FF1A1A30", out var ti);
             _fence.MainBorder.Background  = bg!;
             _fence.MainBorder.BorderBrush = br!;
+            _fence.ApplyColorFinish();
             _fence.TitleBar.Background    = ti!;
             _fence.ApplyMode();
             _fence.ApplyIconSize();

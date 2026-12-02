@@ -118,6 +118,9 @@ namespace KUID.Services
         public bool ResizeInstance(FxInstanceId id, FxSurfaceSize size) =>
             GetRuntime().ResizeInstance(id, size);
 
+        public bool SetInstanceDensity(FxInstanceId id, double density) =>
+            GetRuntime().SetDensity(id, density);
+
         public bool SetPointer(FxInstanceId id, double x, double y, bool inside, bool pressed = false) =>
             GetRuntime().SetPointer(id, x, y, inside, pressed);
 

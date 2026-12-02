@@ -223,7 +223,18 @@ namespace KUID.Views
 
         private void UpdateAnimPauseNote()
         {
-            TxtAnimPauseNote.Visibility = PerformanceState.Current.Animations ? Visibility.Collapsed : Visibility.Visible;
+            PerformancePlan plan = PerformanceState.Current;
+            if (!plan.AmbientFx)
+            {
+                TxtAnimPauseNote.Text = "Nota: las partículas están desactivadas por el modo Gaming.";
+                TxtAnimPauseNote.Visibility = Visibility.Visible;
+            }
+            else if (plan.ParticleDensity < 1.0)
+            {
+                TxtAnimPauseNote.Text = "Nota: el modo Ahorro limita los efectos a 30 fps y reduce las partículas.";
+                TxtAnimPauseNote.Visibility = Visibility.Visible;
+            }
+            else TxtAnimPauseNote.Visibility = Visibility.Collapsed;
         }
 
         /// <summary>Aplica tema + color + velocidad + cantidad de esta página a todos los paneles y lo guarda.</summary>

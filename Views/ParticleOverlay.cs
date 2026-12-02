@@ -40,7 +40,11 @@ namespace KUID.Views
         public static event Action? Changed;
 
         public static double MinFrameSeconds { get; private set; } = 0.0145;   // ≈ 68 fps de tope
+        /// <summary>Partículas y efectos ambientales detenidos: usuario ausente, o perfil Gaming (sin efectos ambientales).</summary>
         public static bool Paused { get; private set; }
+
+        /// <summary>Solo «usuario ausente». Lo que se conserva en Gaming (borde animado, acabados de color) mira ésta y no <see cref="Paused"/>.</summary>
+        public static bool IdlePaused { get; private set; }
 
         /// <summary>Intervalo mínimo entre fotogramas elegido por el usuario (0 = sin tope propio). Se suma a los límites por efecto y por batería.</summary>
         public static double UserMinFrameSeconds { get; private set; }
@@ -52,6 +56,7 @@ namespace KUID.Views
         public static void Acquire()
         {
             if (++_users != 1) return;
+            PerformanceState.Changed += OnPlanChanged;   // al cambiar de perfil, el ritmo y las pausas se reajustan al instante
             Update();
             _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
             _timer.Tick += (_, _) => Update();
@@ -62,6 +67,7 @@ namespace KUID.Views
         {
             if (_users <= 0) return;
             if (--_users > 0) return;
+            PerformanceState.Changed -= OnPlanChanged;
             _timer?.Stop();
             _timer = null;
         }
@@ -102,16 +108,22 @@ namespace KUID.Views
             return full ? mon : IntPtr.Zero;
         }
 
+        private static void OnPlanChanged(PerformancePlan _) => Update();
+
         private static void Update()
         {
             double idle = IdleSeconds();
             bool onBattery = SystemParameters.PowerLineStatus == PowerLineStatus.Offline;
-            bool paused = idle > 300 || !PerformanceState.Current.Animations;   // ausente, o perfil Gaming/Ahorro sin animaciones
+            PerformancePlan plan = PerformanceState.Current;
+            bool idlePaused = idle > 300;
+            bool paused = idlePaused || !plan.AmbientFx;   // ausente, o perfil sin efectos ambientales (Gaming)
             IntPtr covered = FindCoveredMonitor();
 
-            MinFrameSeconds = idle > 120 ? 1.0 / 15 : onBattery ? 1.0 / 30 : 0.0145;
+            double planMin = plan.FpsCap == 30 ? 0.028 : 0.0;   // Ahorro y Gaming: 30 fps (umbral algo por debajo de 33 ms)
+            MinFrameSeconds = Math.Max(planMin, idle > 120 ? 1.0 / 15 : onBattery ? 1.0 / 30 : 0.0145);
 
-            bool changed = paused != Paused || covered != CoveredMonitor;
+            bool changed = paused != Paused || idlePaused != IdlePaused || covered != CoveredMonitor;
+            IdlePaused = idlePaused;
             Paused = paused;
             CoveredMonitor = covered;
             if (changed) Changed?.Invoke();

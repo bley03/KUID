@@ -591,7 +591,7 @@
                         <TextBlock Text=" · " Foreground="#7B8BA5" FontSize="13" VerticalAlignment="Center"/>
                         <TextBlock Text="Configuración Global" Foreground="#CBD5E1" FontSize="13" FontWeight="Normal" VerticalAlignment="Center"/>
                         <Border Background="#13233F" BorderBrush="#2563EB" BorderThickness="1" CornerRadius="10" Padding="8,2" Margin="12,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="v6.1.0 PRO" Foreground="#38BDF8" FontSize="11" FontWeight="Bold"/>
+                            <TextBlock Text="v6.1.1 PRO" Foreground="#38BDF8" FontSize="11" FontWeight="Bold"/>
                         </Border>
                     </StackPanel>
                     <!-- Buscador -->
@@ -1116,97 +1116,199 @@
                                     </UniformGrid>
                                 </StackPanel>
                             </Border>
-                            <Border Background="#0D121D" CornerRadius="12" BorderBrush="#162034" BorderThickness="1" Padding="18,16" Margin="0,0,0,14">
+                            <Border Background="#0D121D" CornerRadius="12" BorderBrush="#162034" BorderThickness="1" Padding="20,18" Margin="0,0,0,14">
                                 <StackPanel>
-                                    <Grid Margin="0,0,0,4">
+                                    <StackPanel.Resources>
+                                        <Style x:Key="Dot" TargetType="Border">
+                                            <Setter Property="Width" Value="20"/>
+                                            <Setter Property="Height" Value="20"/>
+                                            <Setter Property="CornerRadius" Value="6"/>
+                                            <Setter Property="Margin" Value="2.5,2"/>
+                                            <Setter Property="BorderBrush" Value="#26354F"/>
+                                            <Setter Property="BorderThickness" Value="1"/>
+                                            <Setter Property="Cursor" Value="Hand"/>
+                                            <Style.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="BorderBrush" Value="#E2E8F0"/>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                        <Style x:Key="RowLabel" TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="#CBD5E1"/>
+                                            <Setter Property="FontSize" Value="12"/>
+                                            <Setter Property="VerticalAlignment" Value="Center"/>
+                                        </Style>
+                                        <Style x:Key="HexTb" TargetType="TextBox" BasedOn="{StaticResource DarkTb}">
+                                            <Setter Property="FontFamily" Value="Consolas"/>
+                                            <Setter Property="Padding" Value="8,4"/>
+                                            <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                        </Style>
+                                    </StackPanel.Resources>
+                                    <Grid Margin="0,0,0,2">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Text="Colores personalizados" Foreground="White" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="Preview en vivo" Foreground="#8796AE" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <StackPanel>
+                                            <TextBlock Text="Colores personalizados" Foreground="White" FontSize="12.5" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Haz clic en el cuadro de color para abrir el selector." Style="{StaticResource FieldLabel}" Margin="0,3,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                                            <TextBlock Text="Vista previa en vivo" Foreground="#8796AE" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                             <CheckBox x:Name="CbLivePreview" IsChecked="True" Style="{StaticResource ModernCb}" Margin="0" Click="CbLivePreview_Click"/>
                                         </StackPanel>
                                     </Grid>
-                                    <TextBlock Text="Haz clic en el recuadro de color para abrir el selector, o elige de la paleta. (Avanzado: formato #AARRGGBB)" Style="{StaticResource FieldLabel}" Margin="0,0,0,12"/>
-                                    <!-- Color de fondo -->
-                                    <TextBlock Text="Color de fondo" Style="{StaticResource FieldLabel}"/>
-                                    <Grid Margin="0,0,0,6">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="38"/>
-                                        </Grid.ColumnDefinitions>
-                                        <TextBox x:Name="TbBgColor" Text="#401E0A06" Style="{StaticResource DarkTb}" TextChanged="TbBgColor_TextChanged"/>
-                                        <Border x:Name="BgPreview" Grid.Column="1" Height="28" Margin="6,0,0,0" CornerRadius="6" Background="#401E0A06" BorderBrush="#25354F" BorderThickness="1" Cursor="Hand" MouseLeftButtonDown="BgPreview_Click"/>
-                                    </Grid>
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                                        <Border Width="22" Height="22" Background="#E81E1E2E" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#E81E1E2E" MouseLeftButtonDown="PaletteBg_Click"/>
-                                        <Border Width="22" Height="22" Background="#CC1E2A3A" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#CC1E2A3A" MouseLeftButtonDown="PaletteBg_Click"/>
-                                        <Border Width="22" Height="22" Background="#CC1E3A2A" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#CC1E3A2A" MouseLeftButtonDown="PaletteBg_Click"/>
-                                        <Border Width="22" Height="22" Background="#CC3A1E1E" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#CC3A1E1E" MouseLeftButtonDown="PaletteBg_Click"/>
-                                        <Border Width="22" Height="22" Background="#CC2E1E3A" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#CC2E1E3A" MouseLeftButtonDown="PaletteBg_Click"/>
-                                        <Border Width="22" Height="22" Background="#E8111827" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#E8111827" MouseLeftButtonDown="PaletteBg_Click"/>
-                                        <Border Width="22" Height="22" Background="#CC2A1A0E" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#CC2A1A0E" MouseLeftButtonDown="PaletteBg_Click"/>
-                                        <Border Width="22" Height="22" Background="#CC0E2A28" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#CC0E2A28" MouseLeftButtonDown="PaletteBg_Click"/>
-                                        <Border Width="22" Height="22" Background="#EE0F0F13" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#EE0F0F13" MouseLeftButtonDown="PaletteBg_Click"/>
-                                        <Border Width="22" Height="22" Background="#99FFFFFF" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#99FFFFFF" MouseLeftButtonDown="PaletteBg_Click"/>
-                                    </StackPanel>
-                                    <!-- Color del borde -->
-                                    <TextBlock Text="Color del borde" Style="{StaticResource FieldLabel}"/>
-                                    <Grid Margin="0,0,0,6">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="38"/>
-                                        </Grid.ColumnDefinitions>
-                                        <TextBox x:Name="TbBorderColor" Text="#FFFF8A3D" Style="{StaticResource DarkTb}" TextChanged="TbBorderColor_TextChanged"/>
-                                        <Border x:Name="BorderPreview" Grid.Column="1" Height="28" Margin="6,0,0,0" CornerRadius="6" Background="#FFFF8A3D" BorderBrush="#25354F" BorderThickness="1" Cursor="Hand" MouseLeftButtonDown="BorderPreview_Click"/>
-                                    </Grid>
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                                        <Border Width="22" Height="22" Background="#FF3B82F6" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#FF3B82F6" MouseLeftButtonDown="PaletteBorder_Click"/>
-                                        <Border Width="22" Height="22" Background="#FF10B981" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#FF10B981" MouseLeftButtonDown="PaletteBorder_Click"/>
-                                        <Border Width="22" Height="22" Background="#FFEF4444" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#FFEF4444" MouseLeftButtonDown="PaletteBorder_Click"/>
-                                        <Border Width="22" Height="22" Background="#FFFF8A3D" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#FFFF8A3D" MouseLeftButtonDown="PaletteBorder_Click"/>
-                                        <Border Width="22" Height="22" Background="#FF8B5CF6" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#FF8B5CF6" MouseLeftButtonDown="PaletteBorder_Click"/>
-                                        <Border Width="22" Height="22" Background="#FF38BDF8" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#FF38BDF8" MouseLeftButtonDown="PaletteBorder_Click"/>
-                                        <Border Width="22" Height="22" Background="#FF64748B" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#FF64748B" MouseLeftButtonDown="PaletteBorder_Click"/>
-                                        <Border Width="22" Height="22" Background="#FF22C55E" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#FF22C55E" MouseLeftButtonDown="PaletteBorder_Click"/>
-                                        <Border Width="22" Height="22" Background="#FFFFFFFF" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#FFFFFFFF" MouseLeftButtonDown="PaletteBorder_Click"/>
-                                        <Border Width="22" Height="22" Background="#FF475569" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#FF475569" MouseLeftButtonDown="PaletteBorder_Click"/>
-                                    </StackPanel>
-                                    <!-- Color de barra de título -->
-                                    <TextBlock Text="Color de barra de título" Style="{StaticResource FieldLabel}"/>
-                                    <Grid Margin="0,0,0,6">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="38"/>
-                                        </Grid.ColumnDefinitions>
-                                        <TextBox x:Name="TbTitleColor" Text="#FF2B0F08" Style="{StaticResource DarkTb}" TextChanged="TbTitleColor_TextChanged"/>
-                                        <Border x:Name="TitlePreview" Grid.Column="1" Height="28" Margin="6,0,0,0" CornerRadius="6" Background="#FF2B0F08" BorderBrush="#25354F" BorderThickness="1" Cursor="Hand" MouseLeftButtonDown="TitlePreview_Click"/>
-                                    </Grid>
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                                        <Border Width="22" Height="22" Background="#FF161622" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#FF161622" MouseLeftButtonDown="PaletteTitle_Click"/>
-                                        <Border Width="22" Height="22" Background="#FF162230" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#FF162230" MouseLeftButtonDown="PaletteTitle_Click"/>
-                                        <Border Width="22" Height="22" Background="#FF163022" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#FF163022" MouseLeftButtonDown="PaletteTitle_Click"/>
-                                        <Border Width="22" Height="22" Background="#FF301616" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#FF301616" MouseLeftButtonDown="PaletteTitle_Click"/>
-                                        <Border Width="22" Height="22" Background="#FF2B0F08" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#FF2B0F08" MouseLeftButtonDown="PaletteTitle_Click"/>
-                                        <Border Width="22" Height="22" Background="#FF221630" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#FF221630" MouseLeftButtonDown="PaletteTitle_Click"/>
-                                        <Border Width="22" Height="22" Background="#FF0F131C" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#FF0F131C" MouseLeftButtonDown="PaletteTitle_Click"/>
-                                        <Border Width="22" Height="22" Background="#FF221408" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#FF221408" MouseLeftButtonDown="PaletteTitle_Click"/>
-                                        <Border Width="22" Height="22" Background="#FF0B0B0E" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#FF0B0B0E" MouseLeftButtonDown="PaletteTitle_Click"/>
-                                        <Border Width="22" Height="22" Background="#FF283548" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#3A4A68" BorderThickness="1" Cursor="Hand" Tag="#FF283548" MouseLeftButtonDown="PaletteTitle_Click"/>
-                                    </StackPanel>
-                                    <!-- Opacidad global -->
-                                    <TextBlock Text="Opacidad global" Foreground="White" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,3"/>
-                                    <TextBlock Text="Controla la transparencia de todos los fences por defecto." Style="{StaticResource FieldLabel}" Margin="0,0,0,10"/>
+                                    <Border Background="#0A0E17" BorderBrush="#1B2438" BorderThickness="1" CornerRadius="10" Padding="3" HorizontalAlignment="Left" Margin="0,14,0,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton x:Name="RbPalClassic" GroupName="ColorPalTab" Content="Clásicos" Tag="classic" Style="{StaticResource SegBtn}" Padding="11,4" IsChecked="True" Checked="ColorPalTab_Checked"/>
+                                            <RadioButton x:Name="RbPalMate" GroupName="ColorPalTab" Content="Mate" Tag="mate" Style="{StaticResource SegBtn}" Padding="11,4" Checked="ColorPalTab_Checked"/>
+                                            <RadioButton x:Name="RbPalNeon" GroupName="ColorPalTab" Content="Neón" Tag="neon" Style="{StaticResource SegBtn}" Padding="11,4" Checked="ColorPalTab_Checked"/>
+                                            <RadioButton x:Name="RbPalPearl" GroupName="ColorPalTab" Content="Perlados" Tag="pearl" Style="{StaticResource SegBtn}" Padding="11,4" Checked="ColorPalTab_Checked"/>
+                                            <RadioButton x:Name="RbPalMine" GroupName="ColorPalTab" Content="Míos" Tag="mine" Style="{StaticResource SegBtn}" Padding="11,4" Checked="ColorPalTab_Checked"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <TextBlock x:Name="TbPalHint" Style="{StaticResource FieldLabel}" Foreground="#38BDF8" Margin="2,8,0,0" Visibility="Collapsed"/>
+                                    <Border Height="1" Background="#131C2E" Margin="0,12,0,0"/>
+                                <Border BorderThickness="0,0,0,1" BorderBrush="#131C2E" Padding="0,10">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="118"/>
+                                            <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="45"/>
                                         </Grid.ColumnDefinitions>
-                                        <Slider x:Name="SliderOpacity" Style="{StaticResource SlimSlider}" Minimum="0.05" Maximum="1.0" Value="0.25" ValueChanged="SliderOpacity_ValueChanged"/>
-                                        <TextBlock x:Name="TbOpacity" Grid.Column="1" Text="25%" Foreground="#38BDF8" FontSize="11.5" FontFamily="Consolas" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Fondo" Style="{StaticResource RowLabel}"/>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border x:Name="BgPreview" Width="28" Height="28" CornerRadius="7" Background="#401E0A06" BorderBrush="#2A3A57" BorderThickness="1" Cursor="Hand" ToolTip="Abrir selector de color" MouseLeftButtonDown="BgPreview_Click"/>
+                                            <TextBox x:Name="TbBgColor" Text="#401E0A06" Style="{StaticResource HexTb}" Width="104" Margin="8,0,0,0" ToolTip="Formato #AARRGGBB (transparencia + RGB)" TextChanged="TbBgColor_TextChanged"/>
+                                        </StackPanel>
+                                        <WrapPanel x:Name="PalBg" Grid.Column="2" Margin="18,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                        </WrapPanel>
                                     </Grid>
+                                </Border>
+                                <Border BorderThickness="0,0,0,1" BorderBrush="#131C2E" Padding="0,10">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="118"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Borde" Style="{StaticResource RowLabel}"/>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border x:Name="BorderPreview" Width="28" Height="28" CornerRadius="7" Background="#FFFF8A3D" BorderBrush="#2A3A57" BorderThickness="1" Cursor="Hand" ToolTip="Abrir selector de color" MouseLeftButtonDown="BorderPreview_Click"/>
+                                            <TextBox x:Name="TbBorderColor" Text="#FFFF8A3D" Style="{StaticResource HexTb}" Width="104" Margin="8,0,0,0" ToolTip="Formato #AARRGGBB (transparencia + RGB)" TextChanged="TbBorderColor_TextChanged"/>
+                                        </StackPanel>
+                                        <WrapPanel x:Name="PalBorder" Grid.Column="2" Margin="18,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                        </WrapPanel>
+                                    </Grid>
+                                </Border>
+                                <Border BorderBrush="#131C2E" Padding="0,10">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="118"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Barra de título" Style="{StaticResource RowLabel}"/>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border x:Name="TitlePreview" Width="28" Height="28" CornerRadius="7" Background="#FF2B0F08" BorderBrush="#2A3A57" BorderThickness="1" Cursor="Hand" ToolTip="Abrir selector de color" MouseLeftButtonDown="TitlePreview_Click"/>
+                                            <TextBox x:Name="TbTitleColor" Text="#FF2B0F08" Style="{StaticResource HexTb}" Width="104" Margin="8,0,0,0" ToolTip="Formato #AARRGGBB (transparencia + RGB)" TextChanged="TbTitleColor_TextChanged"/>
+                                        </StackPanel>
+                                        <WrapPanel x:Name="PalTitle" Grid.Column="2" Margin="18,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                        </WrapPanel>
+                                    </Grid>
+                                </Border>
+                                    <Border Height="1" Background="#131C2E" Margin="0,0,0,14"/>
+                                    <Grid Margin="0,0,0,10">
+                                        <StackPanel>
+                                            <TextBlock Text="Acabados" Foreground="White" FontSize="12.5" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Efectos opcionales sobre tus colores. Apagados, todo se ve tal cual." Style="{StaticResource FieldLabel}" Margin="0,3,0,0"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Resplandor neón" Style="{StaticResource RowLabel}"/>
+                                            <TextBlock Text="Halo interior que sigue el color del borde." Style="{StaticResource FieldLabel}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="CbNeonGlow" Grid.Column="1" Style="{StaticResource ModernCb}" VerticalAlignment="Center" Margin="0" Click="CbColorFinish_Click"/>
+                                    </Grid>
+                                    <Grid Margin="0,0,0,12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Brillo perlado" Style="{StaticResource RowLabel}"/>
+                                            <TextBlock Text="Reflejo nacarado muy sutil sobre el panel." Style="{StaticResource FieldLabel}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="CbPearlSheen" Grid.Column="1" Style="{StaticResource ModernCb}" VerticalAlignment="Center" Margin="0" Click="CbColorFinish_Click"/>
+                                    </Grid>
+                                    <Grid x:Name="FinishStrengthRow" Margin="0,0,0,14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="118"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Intensidad" Style="{StaticResource RowLabel}"/>
+                                        <Slider x:Name="SliderFinishStrength" Grid.Column="1" Style="{StaticResource SlimSlider}" Minimum="0" Maximum="100" Value="60" ValueChanged="SliderFinishStrength_ValueChanged"/>
+                                        <TextBlock x:Name="TbFinishStrength" Grid.Column="2" Text="60%" Foreground="#38BDF8" FontSize="12" FontFamily="Consolas" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                    </Grid>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Borde animado" Style="{StaticResource RowLabel}"/>
+                                            <TextBlock Text="Da vida al resplandor: respira, lo recorre una luz o parpadea." Style="{StaticResource FieldLabel}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="CbBorderAnim" Grid.Column="1" Style="{StaticResource ModernCb}" VerticalAlignment="Center" Margin="0" Click="CbBorderAnim_Click"/>
+                                    </Grid>
+                                    <StackPanel x:Name="BorderAnimOptions" Margin="0,0,0,14">
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="118"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Estilo" Style="{StaticResource RowLabel}"/>
+                                            <ComboBox x:Name="CbBorderAnimStyle" Grid.Column="1" Style="{StaticResource DarkCombo}" SelectionChanged="CbBorderAnimStyle_SelectionChanged">
+                                                <ComboBoxItem Tag="breath" IsSelected="True">◐  Respiración</ComboBoxItem>
+                                                <ComboBoxItem Tag="heartbeat">♥  Latido</ComboBoxItem>
+                                                <ComboBoxItem Tag="sweep">✦  Luz que recorre el marco</ComboBoxItem>
+                                                <ComboBoxItem Tag="orbit">◌  Órbita suave</ComboBoxItem>
+                                                <ComboBoxItem Tag="flicker">⚡  Parpadeo de neón</ComboBoxItem>
+                                                <ComboBoxItem Tag="rainbow">🌈  Arcoíris</ComboBoxItem>
+                                                <ComboBoxItem Tag="aurora">🌌  Aurora</ComboBoxItem>
+                                            </ComboBox>
+                                        </Grid>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="118"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Velocidad" Style="{StaticResource RowLabel}"/>
+                                            <Slider x:Name="SliderBorderAnimSpeed" Grid.Column="1" Style="{StaticResource SlimSlider}" Minimum="0.25" Maximum="3.0" Value="1.0" ValueChanged="SliderBorderAnimSpeed_ValueChanged"/>
+                                            <TextBlock x:Name="TbBorderAnimSpeed" Grid.Column="2" Text="1.0×" Foreground="#38BDF8" FontSize="12" FontFamily="Consolas" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                        </Grid>
+                                        <TextBlock Text="Se pausa solo con el modo juego, el ahorro de energía, pantalla completa o si te ausentas." Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                                    </StackPanel>
+                                    <Border Height="1" Background="#131C2E" Margin="0,0,0,14"/>
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Opacidad global" Foreground="White" FontSize="12.5" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Transparencia por defecto de todos los fences." Style="{StaticResource FieldLabel}" Margin="0,3,0,0"/>
+                                        </StackPanel>
+                                        <TextBlock x:Name="TbOpacity" Grid.Column="1" Text="25%" Foreground="#38BDF8" FontSize="12" FontFamily="Consolas" VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <Slider x:Name="SliderOpacity" Style="{StaticResource SlimSlider}" Minimum="0.05" Maximum="1.0" Value="0.25" ValueChanged="SliderOpacity_ValueChanged"/>
                                 </StackPanel>
                             </Border>
                             <Border Background="#0D121D" CornerRadius="12" BorderBrush="#162034" BorderThickness="1" Padding="20,18" Margin="0,0,0,14">
@@ -1302,7 +1404,7 @@
                                         <ComboBoxItem Tag="fx-bokeh">◉ Orbes</ComboBoxItem>
                                         <ComboBoxItem Tag="fx-fog">☁ Niebla</ComboBoxItem>
                                     </ComboBox>
-                                    <TextBlock x:Name="TxtAnimPauseNote" Text="Nota: las partículas están pausadas por modo Gaming o ahorro de batería." Foreground="#F59E0B" FontSize="11" Margin="0,4,0,0" Visibility="Collapsed"/>
+                                    <TextBlock x:Name="TxtAnimPauseNote" Text="Nota: las partículas están desactivadas por el modo Gaming." Foreground="#F59E0B" FontSize="11" Margin="0,4,0,0" Visibility="Collapsed"/>
                                     <!-- Paleta de color del efecto -->
                                     <Grid Margin="0,14,0,6">
                                         <TextBlock Text="Color (para temas ✦ y mods de partículas)" Style="{StaticResource FieldLabel}"/>
@@ -1396,54 +1498,6 @@
                                             </StackPanel>
                                         </UniformGrid>
                                     </Expander>
-                                </StackPanel>
-                            </Border>
-                            <!-- Efecto de borde: independiente del tema animado -->
-                            <Border Background="#0D121D" CornerRadius="12" BorderBrush="#162034" BorderThickness="1" Padding="18,16" Margin="0,0,0,14">
-                                <StackPanel>
-                                    <Grid Margin="0,0,0,2">
-                                        <TextBlock Text="Efecto de borde" Foreground="White" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                        <CheckBox x:Name="CbBorderFx" HorizontalAlignment="Right" Style="{StaticResource ModernCb}" Margin="0" Click="CbBorderFx_Click"/>
-                                    </Grid>
-                                    <TextBlock Text="Luz que recorre el marco de cada panel. Funciona aparte del tema animado: puedes quitarlo o cambiarlo sin tocar el tema, y se adapta al color del borde y al tamaño del panel." Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="0,0,0,12"/>
-                                    <StackPanel x:Name="BorderFxOptions">
-                                        <TextBlock Text="Estilo" Style="{StaticResource FieldLabel}" Margin="0,0,0,4"/>
-                                        <ComboBox x:Name="CbBorderFxStyle" Style="{StaticResource DarkCombo}" SelectionChanged="CbBorderFxStyle_SelectionChanged"/>
-                                        <Grid Margin="0,12,0,0">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel>
-                                                <TextBlock Text="Color (vacío = automático, usa el color del borde)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4"/>
-                                                <TextBox x:Name="TbBorderFxColor" Style="{StaticResource DarkTb}" TextChanged="TbBorderFxColor_TextChanged"/>
-                                            </StackPanel>
-                                            <Button Grid.Column="1" Content="Auto" Margin="8,19,0,0" Padding="12,5" Style="{StaticResource OutlineBtn}" Click="BtnBorderFxAuto_Click"/>
-                                        </Grid>
-                                        <UniformGrid Columns="3" Margin="0,12,0,0">
-                                            <StackPanel Margin="0,0,10,0">
-                                                <Grid Margin="0,0,0,4">
-                                                    <TextBlock Text="Intensidad" Style="{StaticResource FieldLabel}"/>
-                                                    <TextBlock x:Name="TbBorderFxIntensity" Text="1.0×" HorizontalAlignment="Right" Foreground="#38BDF8" FontSize="11" FontFamily="Consolas"/>
-                                                </Grid>
-                                                <Slider x:Name="SliderBorderFxIntensity" Style="{StaticResource SlimSlider}" Minimum="0.2" Maximum="2.5" Value="1.0" ValueChanged="BorderFxSlider_ValueChanged"/>
-                                            </StackPanel>
-                                            <StackPanel Margin="5,0,5,0">
-                                                <Grid Margin="0,0,0,4">
-                                                    <TextBlock Text="Velocidad" Style="{StaticResource FieldLabel}"/>
-                                                    <TextBlock x:Name="TbBorderFxSpeed" Text="1.0×" HorizontalAlignment="Right" Foreground="#38BDF8" FontSize="11" FontFamily="Consolas"/>
-                                                </Grid>
-                                                <Slider x:Name="SliderBorderFxSpeed" Style="{StaticResource SlimSlider}" Minimum="0.25" Maximum="3.0" Value="1.0" ValueChanged="BorderFxSlider_ValueChanged"/>
-                                            </StackPanel>
-                                            <StackPanel Margin="10,0,0,0">
-                                                <Grid Margin="0,0,0,4">
-                                                    <TextBlock Text="Grosor" Style="{StaticResource FieldLabel}"/>
-                                                    <TextBlock x:Name="TbBorderFxWidth" Text="1.0×" HorizontalAlignment="Right" Foreground="#38BDF8" FontSize="11" FontFamily="Consolas"/>
-                                                </Grid>
-                                                <Slider x:Name="SliderBorderFxWidth" Style="{StaticResource SlimSlider}" Minimum="0.5" Maximum="3.0" Value="1.0" ValueChanged="BorderFxSlider_ValueChanged"/>
-                                            </StackPanel>
-                                        </UniformGrid>
-                                    </StackPanel>
                                 </StackPanel>
                             </Border>
                             <TextBox x:Name="TbAnimColor" Visibility="Collapsed"/>
@@ -1750,6 +1804,8 @@
                                                 ToolTip="Elegir color del marco" MouseLeftButtonUp="FrameColorSwatch_Click"/>
                                         <Button Grid.Column="2" Content="Auto" Style="{StaticResource OutlineBtn}" Click="BtnFrameColorAuto_Click"/>
                                     </Grid>
+                                    <CheckBox x:Name="CbFrameFollowBorder" Content="Usar el color del borde (Apariencia)" Style="{StaticResource ModernCb}" FontWeight="SemiBold" Click="CbFrameFollowBorder_Click"/>
+                                    <TextBlock Text="El marco sigue en vivo el «Color del borde» de Apariencia, sea cual sea su estilo. Elegir un color o pulsar Auto lo desactiva." Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="24,-6,0,0"/>
                                 </StackPanel>
                             </Border>
                             <Border Background="#0D121D" CornerRadius="12" BorderBrush="#162034" BorderThickness="1" Padding="18,16" Margin="0,0,0,14">
@@ -2070,7 +2126,7 @@
                                             <RadioButton.Content>
                                                 <StackPanel>
                                                     <TextBlock Text="Ahorro de recursos" Foreground="White" FontSize="12" FontWeight="SemiBold"/>
-                                                    <TextBlock Text="Sin animaciones ni efectos visuales y sin comprobar actualizaciones: ideal para portátiles con batería." Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                    <TextBlock Text="Efectos a 30 fps y con menos partículas, sin transiciones de panel ni sombras, y sin comprobar actualizaciones: ideal para portátiles con batería." Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                                 </StackPanel>
                                             </RadioButton.Content>
                                         </RadioButton>
@@ -2078,7 +2134,7 @@
                                             <RadioButton.Content>
                                                 <StackPanel>
                                                     <TextBlock Text="Gaming (máximo rendimiento)" Foreground="White" FontSize="12" FontWeight="SemiBold"/>
-                                                    <TextBlock Text="Pausa animaciones, efectos, avisos y tareas en segundo plano para dejar toda la potencia a tus juegos." Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                    <TextBlock Text="Retira las partículas y las sombras y pausa avisos y tareas en segundo plano para dejar toda la potencia a tus juegos. El borde animado se conserva." Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                                 </StackPanel>
                                             </RadioButton.Content>
                                         </RadioButton>
@@ -2184,7 +2240,7 @@
                                                 <TextBlock Text="KUID Particle Engine Pro" Foreground="White" FontSize="12" FontWeight="SemiBold"/>
                                                 <TextBlock Text="Motor nativo DirectComposition / WebGL" Style="{StaticResource FieldLabel}"/>
                                             </StackPanel>
-                                            <TextBlock Text="v6.1.0" Foreground="#38BDF8" FontSize="11" FontFamily="Consolas" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                            <TextBlock Text="v6.1.1" Foreground="#38BDF8" FontSize="11" FontFamily="Consolas" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                         </Grid>
                                     </Border>
                                     <ItemsControl x:Name="ModsList">

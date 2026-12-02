@@ -45,6 +45,7 @@ namespace KUID.Services
             if (_started) return;
             Application.Current?.Dispatcher.VerifyAccess();
             _started = true;
+            PerformanceState.Changed += OnPerformanceChanged;
             ApplyConfiguration(settings);
         }
 
@@ -226,6 +227,26 @@ namespace KUID.Services
 
             if (!_host.TryGetSnapshot(entry.InstanceId, out FxInstanceSnapshot? currentState) || currentState == null ||
                 currentState.State is FxInstanceState.Faulted or FxInstanceState.Disposed) return;
+
+            // Perfil de rendimiento: Gaming retira el efecto (sin dejar partículas congeladas); Ahorro lo aligera.
+            PerformancePlan plan = PerformanceState.Current;
+            if (!plan.AmbientFx)
+            {
+                if ((currentState.PauseReasons & FxPauseReason.PerformancePolicy) == 0)
+                    _host.PauseInstance(entry.InstanceId, FxPauseReason.PerformancePolicy);
+                entry.Window.RenderVisual.SetFrames(Array.Empty<FxRenderFrame>());
+                return;
+            }
+            if ((currentState.PauseReasons & FxPauseReason.PerformancePolicy) != 0)
+            {
+                _host.ResumeInstance(entry.InstanceId, FxPauseReason.PerformancePolicy);
+                if (!_host.TryGetSnapshot(entry.InstanceId, out currentState) || currentState == null ||
+                    currentState.State is FxInstanceState.Faulted or FxInstanceState.Disposed) return;
+            }
+            if (entry.AppliedDensity != plan.ParticleDensity &&
+                _host.SetInstanceDensity(entry.InstanceId, plan.ParticleDensity))
+                entry.AppliedDensity = plan.ParticleDensity;
+
             if (currentState.State == FxInstanceState.Created)
                 _host.StartInstance(entry.InstanceId);
             else if (currentState.State == FxInstanceState.Paused &&
@@ -233,6 +254,12 @@ namespace KUID.Services
                 _host.ResumeInstance(entry.InstanceId, FxPauseReason.OwnerHidden);
 
             RefreshFrame(entry);
+        }
+
+        private void OnPerformanceChanged(PerformancePlan _)
+        {
+            if (_disposed || !_active) return;
+            foreach (SurfaceEntry entry in _surfaces.Values.ToArray()) Synchronize(entry);
         }
 
         private void OnFrameAdvanced()
@@ -351,6 +378,7 @@ namespace KUID.Services
             if (_disposed) return;
             _disposed = true;
             _started = false;
+            PerformanceState.Changed -= OnPerformanceChanged;
             Deactivate();
         }
 
@@ -362,6 +390,7 @@ namespace KUID.Services
         private sealed class SurfaceEntry
         {
             public MonitorInfo Monitor { get; set; }
+            public double AppliedDensity { get; set; } = 1.0;
             public DesktopFxSurfaceWindow Window { get; }
             public FxInstanceId InstanceId { get; set; }
             public FxRenderFrame[] FrameBuffer { get; } = new FxRenderFrame[1];

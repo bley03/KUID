@@ -251,6 +251,22 @@ namespace KUID.Models
         // ── Live preview ─────────────────────────────────────────────────────
         public bool LiveColorPreview { get; set; } = true;
 
+        // ── Acabados de color (opcionales; apagados, los colores se ven tal cual) ─────────
+        /// <summary>Halo interior que sigue el color del borde (capas vectoriales, sin DropShadowEffect).</summary>
+        public bool ColorNeonGlow { get; set; } = false;
+        /// <summary>Reflejo nacarado muy sutil sobre el panel.</summary>
+        public bool ColorPearlSheen { get; set; } = false;
+        /// <summary>Intensidad de los acabados, 0–100.</summary>
+        public int ColorFinishStrength { get; set; } = 60;
+        /// <summary>Borde animado: off | breath | sweep | flicker. Anima el resplandor neón; reemplaza al antiguo «Efecto de borde».</summary>
+        public string ColorAnimStyle { get; set; } = "off";
+        /// <summary>Velocidad del borde animado (×), 0.25–3.</summary>
+        public double ColorAnimSpeed { get; set; } = 1.0;
+        /// <summary>Colores propios guardados con el botón «+» (máx. 10 por ranura).</summary>
+        public List<string> CustomSwatchesBg { get; set; } = new();
+        public List<string> CustomSwatchesBorder { get; set; } = new();
+        public List<string> CustomSwatchesTitle { get; set; } = new();
+
         // ── Actualizaciones automáticas ───────────────────────────────────────
         public bool     AutoCheckUpdates   { get; set; } = true;
         public string   UpdateChannel      { get; set; } = "stable";
@@ -280,6 +296,9 @@ namespace KUID.Models
 
         /// <summary>Color del marco de todos los paneles que no tengan uno propio ("" = el propio de cada estilo).</summary>
         public string PanelFrameColor { get; set; } = "";
+
+        /// <summary>true = el marco (del estilo que sea) toma el «Color del borde» de Apariencia y lo sigue en vivo.</summary>
+        public bool PanelFrameFollowBorder { get; set; } = false;
 
         /// <summary>Atajo de Peek en texto canónico («Ctrl+Alt+Space»). Win+Espacio era el cambio de idioma de Windows y chocaba con él.</summary>
         public string PeekHotkey { get; set; } = "Ctrl+Alt+Space";

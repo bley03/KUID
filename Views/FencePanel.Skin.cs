@@ -176,6 +176,7 @@ namespace KUID.Views
                 }
                 UpdateTitleInset();
 
+                ApplyColorFinish();   // el radio de esquinas cambió: los acabados lo siguen
                 if (refreshIcons) RefreshUI();
             }
             catch (Exception ex)
@@ -236,8 +237,9 @@ namespace KUID.Views
                 _glowWanted = plan.VisualEffects;
                 UpdateGlowEffect();
 
-                // Animación temática: se detiene al entrar en Gaming/Ahorro y se reanuda al salir.
-                if (!plan.Animations)
+                // Animación temática: se retira al entrar en Gaming (sin efectos ambientales) y vuelve al salir.
+                // En Ahorro sigue viva (a 30 fps y con menos partículas).
+                if (!plan.AmbientFx)
                 {
                     if (AnimationTheme != "none" && !_animPausedByPlan)
                     {

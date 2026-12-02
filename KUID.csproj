@@ -17,7 +17,7 @@
     <ApplicationIcon>KUID.ico</ApplicationIcon>
 
     <!-- Metadatos de producto / versión (usados por el comprobador de actualizaciones) -->
-    <Version>1.0.2</Version>
+    <Version>1.0.3</Version>
     <Product>KUID</Product>
     <Company>KUID</Company>
     <Copyright>© KUID</Copyright>
